@@ -17,7 +17,7 @@ pause, mute, generated art, sound effects and music, single-file offline build.
 
 ## Balance (npm run sim 400)
 Win rate of simulated players: ignores reel shaping 18%, random choices 9%, focused builds 54-78%.
-Estimated run length 16-20 minutes at 1x. That is an estimate from fight time plus assumed thinking time.
+Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time. A test bot that clicks instantly cleared area 1 in 2 minutes, so fast players will finish sooner.
 
 ## Decisions
 - Phaser 3.90 rather than the newer 4.x: mature, well-known API, nothing here needs v4.
