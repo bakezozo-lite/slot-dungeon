@@ -161,6 +161,10 @@ describe('combat', () => {
     while (!c.done && c.time < 60 && !cut) { c.step(); if (c.enemies[0].impact?.heavy && c.ready(0)) c.cast(0); cut = c.drain().some((e) => e.t === 'interrupt'); }
     expect(cut).toBe(true); expect(r.hp).toBeGreaterThan(0);
   });
+  it('killing a boss also clears its minions without faking a best hit', () => {
+    const { r, c } = run((x) => { x.node = 7; x.stats.maxHp = x.hp = 99999; x.stats.atk = 40; }); const ev = finish(c);
+    expect(c.done).toBe('win'); expect(c.enemies.length).toBeGreaterThan(1); expect(ev.filter((e) => e.t === 'die')).toHaveLength(c.enemies.length); expect(r.tally.bestHit).toBeLessThan(1000);
+  });
   it('every ability does something', () => {
     for (const id of ABILITY_IDS) {
       const { r, c } = run((x) => { x.abilities = [{ id, lvl: 2 }]; x.hp = 50; });

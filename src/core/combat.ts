@@ -37,6 +37,8 @@ export interface Enemy {
 export const STEP = 0.05;
 const SPACING = 21;
 const POISON_TIME = 5;
+/** Damage dealt to leftover minions when their boss dies. Not a real hit, so it is kept out of the stats. */
+const MINION_WIPE = 1e6;
 
 /** Real-time fight in fixed steps. The view reads `events` after each step and never changes state. */
 export class Combat {
@@ -128,7 +130,7 @@ export class Combat {
     if (kind !== 'poison' && kind !== 'burn') dmg *= B.armorK / (B.armorK + (e.def.armor ?? 0));
     dmg = Math.max(1, Math.round(dmg));
     e.hp -= dmg;
-    this.run.tally.bestHit = Math.max(this.run.tally.bestHit, dmg);
+    if (raw < MINION_WIPE) this.run.tally.bestHit = Math.max(this.run.tally.bestHit, dmg);
     this.events.push({ t: 'hit', uid: e.uid, dmg, crit, kind, ability });
     if (e.hp <= 0) {
       e.dead = true;
@@ -136,7 +138,7 @@ export class Combat {
       this.run.coins += e.stolen;
       this.run.tally.kills++;
       this.events.push({ t: 'die', uid: e.uid, coins });
-      if (e.def.boss) this.alive.forEach((m) => this.hurt(m, 1e6, 'shock'));
+      if (e.def.boss) this.alive.forEach((m) => this.hurt(m, MINION_WIPE, 'shock'));
     }
     return dmg;
   }
