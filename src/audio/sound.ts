@@ -10,13 +10,15 @@ export function initAudio(): void {
 }
 function wire(c: BaseAudioContext): void {
   const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
-  master = c.createGain(); master.gain.value = 0.5; master.connect(comp);
+  master = c.createGain(); master.gain.value = 0.85; master.connect(comp);
   sfxBus = c.createGain(); sfxBus.connect(master); musicBus = c.createGain(); musicBus.connect(master);
   noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
   const d = noiseBuf.getChannelData(0); let seed = 1;
   for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 2147483647) * 2 - 1; }
   setAudio(on.sfx, on.music);
 }
+/** Silence everything while the page is in the background. */
+export function audioVisible(v: boolean): void { if (ctx) void (v ? ctx.resume() : ctx.suspend()); }
 export function setAudio(sfx: boolean, music: boolean): void {
   on.sfx = sfx; on.music = music;
   if (sfxBus) { sfxBus.gain.value = sfx ? 1 : 0; musicBus.gain.value = music ? 0.32 : 0; }
@@ -44,12 +46,12 @@ const arp = (ns: number[], gap: number, dur: number, type: Wave = 'square', vol 
 const FX = {
   click: () => tone(520, 0.05, { to: 700, vol: 0.12 }),
   deny: () => { tone(160, 0.12, { vol: 0.14 }); tone(120, 0.14, { vol: 0.14, at: 0.07 }); },
-  swing: () => noise(0.09, { f: 2400, to: 700, vol: 0.1 }),
+  swing: () => noise(0.09, { f: 2400, to: 700, vol: 0.3 }),
   hit: () => { noise(0.08, { f: 900, to: 200, vol: 0.32, type: 'lowpass' }); tone(190, 0.08, { to: 70, type: 'triangle', vol: 0.3 }); },
   crit: () => { noise(0.14, { f: 2200, to: 250, vol: 0.38, type: 'lowpass' }); tone(300, 0.13, { to: 60, vol: 0.2 }); tone(1500, 0.09, { to: 900, vol: 0.09 }); },
   hurt: () => { tone(210, 0.16, { to: 80, type: 'sawtooth', vol: 0.2 }); noise(0.1, { f: 500, vol: 0.22 }); },
   block: () => { tone(900, 0.07, { type: 'triangle', vol: 0.2 }); tone(1340, 0.1, { type: 'triangle', vol: 0.12 }); },
-  dodge: () => noise(0.12, { f: 700, to: 3200, vol: 0.12 }),
+  dodge: () => noise(0.12, { f: 700, to: 3200, vol: 0.32 }),
   die: () => { tone(260, 0.25, { to: 50, vol: 0.16 }); noise(0.22, { f: 1200, to: 120, vol: 0.2, type: 'lowpass' }); },
   bossDie: () => { for (let i = 0; i < 6; i++) { noise(0.3, { f: 900, to: 90, vol: 0.4, type: 'lowpass', at: i * 0.13 }); tone(180 - i * 18, 0.2, { to: 40, at: i * 0.13 }); } arp([60, 64, 67, 72, 76, 79], 0.09, 0.4, 'square', 0.16, 0.9); },
   coin: () => { tone(note(83), 0.06, { vol: 0.09 }); tone(note(88), 0.16, { vol: 0.09, at: 0.05 }); },

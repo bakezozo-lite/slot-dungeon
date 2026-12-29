@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { renderSfx, SFX_NAMES } from './audio/sound';
+import { audioVisible, renderSfx, SFX_NAMES } from './audio/sound';
 import { GameScene } from './game/GameScene';
 import { BootScene, TitleScene } from './game/TitleScene';
 import type { UI } from './game/ui';
@@ -17,6 +17,8 @@ const game = new Phaser.Game({
 let pending = 0;
 const fit = () => { clearTimeout(pending); pending = window.setTimeout(() => { v = measure(); game.scale.setZoom(v.zoom / (devicePixelRatio || 1)); game.scale.resize(v.w, v.h); }, 80); };
 addEventListener('resize', fit); addEventListener('orientationchange', fit); visualViewport?.addEventListener('resize', fit);
+
+document.addEventListener('visibilitychange', () => audioVisible(!document.hidden));
 
 /** Test hooks: where the buttons are (CSS pixels) and what state the run is in. Real clicks do the rest. */
 Object.assign(window, { __sd: {

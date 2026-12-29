@@ -100,6 +100,7 @@ export class SlotPanel implements Panel {
   }
 
   private say(str: string, color: string, size = 1): void {
+    if (!this.root.active) return;
     this.msg.removeAll(true); if (str) this.g.ui.text(this.msg, this.r.x + this.r.w / 2, size > 1 ? -2 : 0, str, { color, size, outline: true, ox: 0.5 });
   }
 
@@ -186,6 +187,7 @@ export class SlotPanel implements Panel {
   }
 
   private sparkle(x: number, y: number, n: number, colors: string): void {
+    if (!this.root.active) return;
     const { ui } = this.g;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, d = 14 + Math.random() * 26, p = ui.img(this.root, x, y, 'spark', 0.5, 0.5).setTint(col(colors[i % colors.length]));

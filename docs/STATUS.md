@@ -41,5 +41,5 @@ Estimated run length 16-20 minutes at 1x. That is an estimate from fight time pl
 
 ## Not tested here
 - Real phones, Safari and Firefox. Only headless Chromium was available.
-- How the sound and music actually sound. Each effect was only checked to render a non-silent, unclipped signal; the music was not checked.
+- How the sound and music actually sound. Checked by signal only: every effect is audible and unclipped, music plays, mute is fully silent.
 - Whether it is fun, and real run length with a human playing.
