@@ -17,7 +17,7 @@ pause, mute, generated art, sound effects and music, single-file offline build.
 
 ## Balance (npm run sim 400)
 Win rate of simulated players: ignores reel shaping 18%, random choices 9%, focused builds 54-78%.
-Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time. A test bot that clicks instantly cleared area 1 in 2 minutes, so fast players will finish sooner.
+Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time. A test bot that clicks instantly won a full run in about 7 minutes, so the 15-20 minute target is unproven until a person plays.
 
 ## Decisions
 - Phaser 3.90 rather than the newer 4.x: mature, well-known API, nothing here needs v4.
@@ -37,6 +37,7 @@ Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time.
 ## Tested
 - Unit tests: odds, payouts, locks, meter, edits, combat, every ability, item and event, unlocks, save determinism, difficulty band.
 - Headless Chromium with real clicks and taps: 1280x720, 390x844, 844x340, 375x560. Later areas were reached with a boosted hero.
+- Two full runs by the test bot with a normal hero, on a build from just before the last boss tuning: a win at 1x on desktop (about 7 minutes, instant clicks) and a death in area 2 on portrait at 2x. No console errors.
 - `npm run checks`: resume, rotation, keyboard-only play, mute, damaged saves, win and death screens, ability replacement.
 
 ## Not tested here
