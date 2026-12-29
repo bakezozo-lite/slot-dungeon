@@ -198,7 +198,7 @@ export class SlotPanel implements Panel {
     sfx('jackpot'); if (cursed) sfx('curse');
     g.world.flash('7', 0.9, 350); g.world.shake(7, 0.6); g.world.heroCheer(); this.shakeMachine(); this.say('', '7');
     this.rays!.setTint(col(cursed ? 'P' : 'y')).setAlpha(0.55).setScale(1.4);
-    const big = ui.text(this.root, this.rx, this.ry - 12, cursed ? 'CURSED!' : 'JACKPOT!', { size: 4, color, outline: true, ox: 0.5 }), cx = big.x, w = big.width; big.setScale(0.2); big.x = this.rx - w * 0.1;
+    const big = ui.text(this.root, this.rx, this.ry + 32, cursed ? 'CURSED!' : 'JACKPOT!', { size: 4, color, outline: true, ox: 0.5 }), cx = big.x, w = big.width; big.setScale(0.2); big.x = this.rx - w * 0.1;
     if (w > this.r.w - 4) { big.setFontSize(24); }
     const w2 = big.width / big.scaleX;
     void cx; ui.s.tweens.add({ targets: big, scale: 1, x: Math.round(this.rx - w2 / 2), duration: 260, ease: 'Back.out' });
@@ -217,7 +217,7 @@ export class SlotPanel implements Panel {
     const { g } = this, { run, ui } = g, res = R.take(run); if (!res) return;
     res.payouts.forEach((p, i) => ui.s.time.delayedCall(i * 90, () => {
       if (!this.root.active) return;
-      const q = this.reels[p.reel], t = ui.text(g.over, q.x + REEL_W / 2, q.y + 16, p.text, { color: p.text === '...' ? '5' : 'H', outline: true, ox: 0.5 });
+      const q = this.reels[p.reel], t = ui.text(this.root, q.x + REEL_W / 2, q.y + 16, p.text, { color: p.text === '...' ? '5' : 'H', outline: true, ox: 0.5 });
       ui.s.tweens.add({ targets: t, y: t.y - 26, duration: 620, ease: 'Cubic.out', onComplete: () => t.destroy() }); if (p.text !== '...') sfx('reward');
     }));
     if (res.coins) { sfx('coin'); const t = ui.text(g.over, this.rx, this.ry, `+${res.coins} COINS`, { size: 2, color: 'Y', outline: true, ox: 0.5 }); ui.s.tweens.add({ targets: t, y: t.y - 30, duration: 1100, ease: 'Cubic.out', onComplete: () => t.destroy() }); this.sparkle(this.rx, this.ry, 24, 'yYo'); }

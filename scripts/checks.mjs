@@ -1,0 +1,64 @@
+// Focused browser checks: save and resume, rotation, keyboard play, mute, damaged saves, end screens.
+import { createRequire } from 'node:module';
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+const { chromium } = createRequire('/opt/')('playwright');
+mkdirSync('shots', { recursive: true });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const url = `file://${resolve('play/slot-dungeon.html')}?seed=11`, results = [];
+async function check(name, opts, fn) {
+  const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', (e) => errors.push(String(e))); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  const t = {
+    page, state: () => page.evaluate(() => window.__sd.state()), ids: async () => (await page.evaluate(() => window.__sd.buttons())).filter((b) => b.enabled).map((b) => b.id),
+    open: async () => { await page.goto(url); await page.waitForFunction(() => window.__sd?.scene() === 'title'); await page.waitForTimeout(250); },
+    click: async (id) => { const b = (await page.evaluate(() => window.__sd.buttons())).find((x) => x.id === id && x.enabled); if (!b) throw new Error(`no button ${id}`); await page.mouse.click(b.x, b.y); await page.waitForTimeout(200); },
+    until: (f, ms = 25000) => page.waitForFunction(f, null, { timeout: ms }), ok: (c, m) => { if (!c) throw new Error(m); },
+    run: (o) => page.evaluate((o) => { const g = window.__sd.game.scene.getScene('game'), { stats, ...r } = o; Object.assign(g.run, r); Object.assign(g.run.stats, stats ?? {}); g.scene.restart({ run: g.run }); }, o),
+    shot: (k) => page.screenshot({ path: `shots/check-${k}.png` }),
+  };
+  try { await t.open(); await fn(t); if (errors.length) throw new Error(errors[0]); results.push(`ok    ${name}`); } catch (e) { results.push(`FAIL  ${name}: ${String(e.message).split('\n')[0]}`); await t.shot('fail').catch(() => {}); }
+  await ctx.close();
+}
+const desk = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 };
+const strong = { stats: { atk: 400, maxHp: 900 }, hp: 900 };
+await Promise.all([
+  check('reload in a slot stop resumes the same result', desk, async (t) => {
+    await t.click('newrun'); await t.run(strong); await t.until(() => window.__sd.state()?.phase === 'slot'); await t.page.waitForTimeout(500);
+    await t.click('spin'); const stops = () => t.page.evaluate(() => JSON.parse(localStorage['slotdungeon.run']).slot.stops.join()); const a = await stops(), s = await t.state();
+    await t.page.reload(); await t.until(() => window.__sd?.scene() === 'title'); await t.page.waitForTimeout(250); await t.click('continue'); await t.page.waitForTimeout(400);
+    const b = await t.state(); t.ok((await stops()) === a && b.phase === 'slot' && b.slot === 'open' && b.coins === s.coins, 'state changed over reload'); await t.click('take');
+  }),
+  check('reload in a fight restarts that fight', desk, async (t) => {
+    await t.click('newrun'); await t.until(() => window.__sd.state()?.time > 3); await t.page.reload(); await t.until(() => window.__sd?.scene() === 'title'); await t.page.waitForTimeout(250); await t.click('continue'); await t.page.waitForTimeout(600);
+    const s = await t.state(); t.ok(s.phase === 'fight' && s.hp === 100 && s.node === 0, JSON.stringify(s));
+  }),
+  check('rotation during fight, spin and pause', phone, async (t) => {
+    const turn = async (land) => { await t.page.setViewportSize(land ? { width: 844, height: 390 } : { width: 390, height: 844 }); await t.page.waitForTimeout(350); };
+    await t.click('newrun'); await t.until(() => window.__sd.state()?.time > 4); await turn(true); await t.shot('rotated-fight'); t.ok((await t.ids()).includes('auto'), 'fight controls missing'); await turn(false);
+    await t.click('pause'); await turn(true); t.ok((await t.ids()).includes('resume'), 'pause menu lost'); await t.click('resume');
+    await t.run({ ...strong, phase: 'walk' }); await t.until(() => window.__sd.state()?.phase === 'slot'); await t.page.waitForTimeout(500); await t.click('spin'); await turn(false); await t.shot('rotated-spin'); t.ok((await t.ids()).some((i) => ['take', 'skip'].includes(i)), 'slot controls missing');
+  }),
+  check('keyboard only: start, fight, spin, take, leave', desk, async (t) => {
+    const k = async (x, ms = 250) => { await t.page.keyboard.press(x); await t.page.waitForTimeout(ms); };
+    await k('Space', 600); await t.run(strong); await t.until(() => window.__sd.state()?.phase === 'fight'); await k('f'); await k('1'); await t.until(() => window.__sd.state()?.phase === 'slot'); await t.page.waitForTimeout(500);
+    await k('Space'); await k('Space', 400); t.ok((await t.state()).slot === 'open', 'space did not spin'); await k('1'); await k('r', 150); await k('Space', 300);
+    for (let i = 0; i < 14 && (await t.state()).phase === 'slot'; i++) { const s = await t.state(); await k(s.rewards ? '1' : 'Space', 500); }
+    t.ok((await t.state()).phase !== 'slot', 'could not leave by keyboard');
+  }),
+  check('mute and settings persist', desk, async (t) => { await t.click('sfx'); await t.click('music'); await t.page.reload(); await t.until(() => window.__sd?.scene() === 'title'); const s = await t.page.evaluate(() => JSON.parse(localStorage['slotdungeon.meta']).settings); t.ok(!s.sfx && !s.music, 'not saved'); }),
+  check('damaged save data is ignored', desk, async (t) => { await t.page.evaluate(() => { localStorage['slotdungeon.meta'] = '{bad'; localStorage['slotdungeon.run'] = '{"v":1}'; }); await t.page.reload(); await t.until(() => window.__sd?.scene() === 'title'); await t.page.waitForTimeout(250); t.ok((await t.ids()).includes('newrun') && !(await t.ids()).includes('continue'), 'broken save offered'); }),
+  check('final boss, win screen, chips and unlocks', phone, async (t) => {
+    await t.click('newrun'); await t.run({ ...strong, area: 2, node: 7, tally: { kills: 40, spins: 30, triples: 5, coins: 800, bestHit: 0, seconds: 0, nodes: 23, bosses: 2 } }); await t.until(() => window.__sd.state()?.phase === 'won', 40000); await t.page.waitForTimeout(1500); await t.shot('won');
+    const m = await t.page.evaluate(() => JSON.parse(localStorage['slotdungeon.meta'])); t.ok(m.wins === 1 && m.chips === 24 + 18 + 15, `chips ${m.chips}`); await t.click('toTitle'); await t.page.waitForTimeout(400); await t.shot('unlocked-title'); t.ok((await t.ids()).includes('next'), 'loadout picker missing'); await t.click('next'); await t.click('newrun'); await t.until(() => window.__sd.state()?.time > 4); await t.shot('rogue');
+  }),
+  check('death ends the run and clears the save', desk, async (t) => { await t.click('newrun'); await t.run({ hp: 1 }); await t.until(() => window.__sd.state()?.phase === 'dead', 40000); await t.page.waitForTimeout(1500); await t.shot('dead'); t.ok(await t.page.evaluate(() => !localStorage['slotdungeon.run']), 'save kept'); await t.click('again'); await t.page.waitForTimeout(500); t.ok((await t.state()).phase === 'walk', 'no new run'); }),
+  check('abandon run', desk, async (t) => { await t.click('newrun'); await t.click('pause'); await t.click('abandon'); await t.click('abandon'); await t.page.waitForTimeout(500); t.ok((await t.state()).phase === 'dead', 'still alive'); }),
+  check('full ability bar asks what to replace; free edit works', phone, async (t) => {
+    await t.click('newrun'); const ab = [{ id: 'strike', lvl: 1 }, { id: 'frost', lvl: 1 }, { id: 'holy', lvl: 2 }];
+    await t.run({ phase: 'event', event: { id: 'library', done: null }, abilities: ab, rewards: [{ title: 'CHOOSE ONE', tier: 'pair', picks: 1, options: [{ kind: 'ability', id: 'venom', levels: 1 }, { kind: 'ability', id: 'frost', levels: 1 }] }], picks: ['gild'] });
+    await t.page.waitForTimeout(500); await t.shot('ability-reward'); await t.click('card0'); await t.shot('replace'); await t.click('replace2'); await t.page.waitForTimeout(200); await t.shot('free-gild'); await t.click('sym0');
+    const r = await t.page.evaluate(() => JSON.parse(localStorage['slotdungeon.run'])); t.ok(r.abilities[2].id === 'venom' && r.strip[0].gold && !r.picks.length, 'not applied');
+  }),
+]);
+await browser.close(); console.log(results.sort().join('\n')); process.exit(results.some((r) => r.startsWith('FAIL')) ? 1 : 0);

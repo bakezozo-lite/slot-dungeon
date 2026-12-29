@@ -83,7 +83,7 @@ export function stripPanel(g: GameScene, root: Box, free: PickKind | null): Pane
   ui.blocker(root, g.W, g.H, 0.7); ui.panel(root, x, y, W, H, 'gold');
   let mode: 'add' | PickKind = free ?? 'add';
   const body = ui.box(root);
-  const text = { add: 'Pick a symbol to add to all three reels', remove: 'Pick a symbol to remove', gild: 'Pick a symbol to gild: stronger matches, double pay', copy: 'Pick a symbol to duplicate' };
+  const text = { add: 'Pick a symbol to add to all three reels', remove: 'Pick a symbol to remove', gild: 'Pick a symbol to turn gold', copy: 'Pick a symbol to duplicate' };
   const act = (i: number) => {
     const ok = free ? R.resolvePick(run, i) : R.editStrip(run, mode as 'add', i);
     if (!ok) { sfx('deny'); return; }
@@ -256,7 +256,7 @@ export function endPanel(g: GameScene, root: Box, bank: { chips: number; unlocks
   ui.text(root, x + 12, yb, `+${bank.chips} chips`, { color: 'Y' }); ui.text(root, x + W - 12, yb, next ? `${meta.chips}/${next.chips}` : 'All unlocked', { ox: 1, color: '6' });
   ui.rect(root, x + 12, yb + 12, W - 24, 6, '0'); const k = next ? (meta.chips - prev) / (next.chips - prev) : 1, bar = ui.rect(root, x + 13, yb + 13, 1, 4, 'y'); ui.s.tweens.add({ targets: bar, displayWidth: Math.max(1, (W - 26) * Math.max(0, k)), duration: 900, delay: 300, ease: 'Cubic.out' });
   const got = UNLOCKS.filter((u) => bank.unlocks.includes(u.id));
-  if (got.length) { got.slice(0, 2).forEach((u, i) => ui.text(root, cx, yb + 25 + i * 11, `UNLOCKED: ${u.name} (${u.desc})`, { color: 'H', ox: 0.5, width: W - 16, align: 1 })); ui.s.time.delayedCall(900, () => sfx('unlock')); } else if (next) ui.text(root, cx, yb + 25, `Next: ${next.name}. ${next.desc}`, { color: '5', ox: 0.5, width: W - 16, align: 1 });
+  if (got.length) { let yy = yb + 24; got.slice(0, 3).forEach((u) => { ui.text(root, cx, yy, `UNLOCKED: ${u.name}`, { color: 'H', ox: 0.5 }); yy += 11; }); ui.s.time.delayedCall(900, () => sfx('unlock')); } else if (next) ui.text(root, cx, yb + 25, `Next: ${next.name}. ${next.desc}`, { color: '5', ox: 0.5, width: W - 16, align: 1 });
   const bw = Math.floor((W - 30) / 2);
   ui.button(root, { id: 'again', x: x + 12, y: y + H - 40, w: bw, h: 30, label: 'NEW RUN', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.newRun() });
   ui.button(root, { id: 'toTitle', x: x + 18 + bw, y: y + H - 40, w: bw, h: 30, label: 'TITLE', style: 'purple', key: 'ESCAPE', onClick: () => g.toTitle() });

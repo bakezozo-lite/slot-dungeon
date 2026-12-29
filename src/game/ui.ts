@@ -57,13 +57,13 @@ export class UI {
     const w = Math.round(o.w), h = Math.round(o.h), bg = this.img(box, 0, 0, panelTex(this.s, w, h, style)), face = this.box(box);
     const c = enabled ? o.color ?? (style === 'yellow' ? '0' : '7') : '4';
     const parts: { w: number; add: (x: number) => void }[] = [];
-    const mid = Math.floor((h - 3) / 2) + (o.sub ? -4 : 0);
+    const stack = o.sub && o.icon ? 8 : 0, mid = Math.floor((h - 3) / 2) + (o.sub ? -4 : 0) - (stack ? 4 : 0);
     if (o.icon) parts.push({ w: 17, add: (x) => { this.img(face, x, mid - 7, o.icon!).setAlpha(enabled ? 1 : 0.5); } });
     if (o.label) { const t = this.text(face, 0, 0, o.label, { color: c }); parts.push({ w: t.width, add: (x) => t.setPosition(x, mid - 3) }); }
     if (o.cost) { const t = this.text(face, 0, 0, String(o.cost), { color: enabled ? (style === 'yellow' ? '0' : 'Y') : '4' }), i = this.img(face, 0, 0, 'coin'); parts.push({ w: t.width + 11, add: (x) => { i.setPosition(x + 3, mid - 3); t.setPosition(x + 10, mid - 3); } }); }
     const total = parts.reduce((a, q) => a + q.w, 0) + Math.max(0, parts.length - 1) * 2;
     let x = Math.floor((w - total) / 2); for (const q of parts) { q.add(x); x += q.w + 2; }
-    if (o.sub) this.text(face, w / 2, mid + 6, o.sub, { color: enabled ? '6' : '4', ox: 0.5 });
+    if (o.sub) this.text(face, w / 2, mid + 6 + stack, o.sub, { color: enabled ? '6' : '4', ox: 0.5 });
     const press = (d: boolean) => { if (!enabled || !bg.active) return; bg.setTexture(panelTex(this.s, w, h, style, d)); face.y = d ? 2 : 0; };
     const btn: Button = {
       id: o.id, box, o, layer: this.layerOf(box), enabled,

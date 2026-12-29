@@ -218,5 +218,5 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Read-only snapshot for the browser test. */
-  snapshot(): object { const { run, combat: c } = this; return { phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, party: this.panel instanceof SlotPanel && this.panel.party, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
+  snapshot(): object { const { run, combat: c } = this; return { phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, time: c?.time ?? 0, party: this.panel instanceof SlotPanel && this.panel.party, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
 }

@@ -220,7 +220,7 @@ export class World {
       const x = this.heroX + e.x - c.hero.x + f.enter + f.kx, walking = f.enter > 0 || Math.abs(x - f.sp.x) > 0.2 && f.kx <= 0;
       f.busy -= g; this.loop(f, walking ? 'walk' : 'idle');
       f.sp.x = Math.round(x); f.sp.y = f.id === 'bat' ? f.y - 6 : f.y; f.sh.x = f.sp.x;
-      if (f.windup > 0) { f.windup -= g; const on = Math.floor(this.t * 12) % 2 === 0; f.sp.setTint(col(on ? 's' : 'Q')); f.sp.x += on ? 1 : 0; if (f.warn) f.warn.y = Math.round(this.headY(f) - 14 + (on ? 0 : 1)); }
+      if (f.windup > 0) { f.windup -= g; const on = Math.floor(this.t * 12) % 2 === 0; if (on) f.sp.setTintFill(col('s')); else f.sp.clearTint(); f.sp.x += on ? 1 : 0; if (f.warn) f.warn.setTint(col(on ? 'Y' : 's')); if (f.warn) f.warn.y = Math.round(this.headY(f) - 14 + (on ? 0 : 1)); }
       const hy = this.headY(f); f.back.setPosition(f.sp.x - 13, hy); f.bar.setPosition(f.sp.x - 12, hy + 1).setDisplaySize(Math.max(0, Math.ceil((24 * e.hp) / e.maxHp)), 2);
     }
     for (const p of this.parts) {

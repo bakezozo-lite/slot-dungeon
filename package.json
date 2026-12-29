@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build && node scripts/singlefile.mjs",
     "preview": "vite preview",
     "sim": "vite-node scripts/simulate.ts",
-    "playtest": "node scripts/playtest.mjs"
+    "playtest": "node scripts/playtest.mjs",
+    "checks": "node scripts/checks.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

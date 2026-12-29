@@ -1,4 +1,5 @@
 import { newMeta, type Meta } from '../core/meta';
+import { AREAS } from '../data/enemies';
 import { SAVE_VERSION } from '../core/run';
 import type { Run } from '../core/types';
 
@@ -11,5 +12,13 @@ export function loadMeta(): Meta {
   return m && m.v === 1 ? { ...base, ...m, settings: { ...base.settings, ...m.settings } } : base;
 }
 export const saveMeta = (m: Meta): void => write(META, m);
-export function loadRun(): Run | null { const r = read<Run>(RUN); return r && r.v === SAVE_VERSION && r.phase !== 'dead' && r.phase !== 'won' ? r : null; }
+/** Cheap shape check, so a damaged or hand-edited save can never block the title screen. */
+function usable(r: Run | null): r is Run {
+  if (!r || typeof r !== 'object' || r.v !== SAVE_VERSION || r.phase === 'dead' || r.phase === 'won') return false;
+  const area = AREAS[r.area];
+  return !!area && !!area.route[r.node] && r.hp > 0 && Number.isFinite(r.coins) && Number.isFinite(r.rng) && !!r.stats && Number.isFinite(r.stats.maxHp) && !!r.tally
+    && [r.strip, r.items, r.abilities, r.relics, r.rewards, r.picks, r.seenEvents].every(Array.isArray) && r.strip.length > 0
+    && (r.phase !== 'slot' || !!r.slot) && (r.phase !== 'event' || !!r.event) && (r.phase !== 'shop' || !!r.shop);
+}
+export function loadRun(): Run | null { const r = read<Run>(RUN); return usable(r) ? r : null; }
 export const saveRun = (r: Run | null): void => write(RUN, r);
