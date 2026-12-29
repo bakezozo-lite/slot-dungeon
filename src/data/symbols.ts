@@ -1,7 +1,7 @@
 import type { StripSym, SymbolDef, SymbolId } from '../core/types';
 
 export const SYMBOLS: Record<SymbolId, SymbolDef> = {
-  sword: { id: 'sword', name: 'Sword', cls: 'weapon', value: 5, offer: 10, blurb: 'Raw attack', single: { mods: { atk: 0.7 } } },
+  sword: { id: 'sword', name: 'Sword', cls: 'weapon', value: 5, offer: 10, blurb: 'Raw attack', single: { mods: { atk: 0.8 } } },
   dagger: { id: 'dagger', name: 'Dagger', cls: 'weapon', value: 6, offer: 10, blurb: 'Speed, crit, poison', single: { mods: { spd: 3 } } },
   shield: { id: 'shield', name: 'Shield', cls: 'armor', value: 4, offer: 10, blurb: 'Armor, block, thorns', single: { shield: 6 } },
   tome: { id: 'tome', name: 'Tome', cls: 'ability', value: 7, offer: 10, blurb: 'Abilities', single: { mods: { ap: 5 } } },

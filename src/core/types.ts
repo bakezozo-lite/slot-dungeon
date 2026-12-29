@@ -63,7 +63,7 @@ export interface EventOption {
   gamble?: { p: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string };
   result?: string;
 }
-export interface EventDef { id: string; name: string; text: string; options: EventOption[] }
+export interface EventDef { id: string; icon: string; name: string; text: string; options: EventOption[] }
 
 export type Tier = 'pair' | 'triple';
 export interface StripSym { id: SymbolId; gold: boolean }

@@ -79,7 +79,7 @@ export function rewardPanel(g: GameScene, root: Box, r: Rect): Panel {
 
 /** The reel editor: paid once per stop, or free when an event grants an edit. */
 export function stripPanel(g: GameScene, root: Box, free: PickKind | null): Panel {
-  const { ui, run } = g, W = Math.min(g.W - 8, 330), H = Math.min(g.H - 34, g.portrait ? 330 : 200), x = Math.floor((g.W - W) / 2), y = Math.floor(28 + (g.H - 30 - H) / 2);
+  const { ui, run } = g, W = Math.min(g.W - 8, g.portrait ? 330 : 404), H = Math.min(g.H - 30, g.portrait ? 270 : 200), x = Math.floor((g.W - W) / 2), y = Math.floor(28 + (g.H - 30 - H) / 2);
   ui.blocker(root, g.W, g.H, 0.7); ui.panel(root, x, y, W, H, 'gold');
   let mode: 'add' | PickKind = free ?? 'add';
   const body = ui.box(root);
@@ -102,19 +102,19 @@ export function stripPanel(g: GameScene, root: Box, free: PickKind | null): Pane
     if (mode === 'add') {
       const bw = Math.min(96, Math.floor((W - 20) / 3) - 3), x0 = Math.floor(cx - (bw * 3 + 8) / 2);
       run.slot!.offers.forEach((s, i) => {
-        const c = ui.box(body, x0 + i * (bw + 4), ty), bg = ui.panel(c, 0, 0, bw, 62, 'card'), after = odds([...run.strip, { id: s, gold: false }]).triple;
-        ui.img(c, bw / 2, 6, `s_${s}`, 0.5); ui.text(c, bw / 2, 32, SYMBOLS[s].name, { color: 'Y', ox: 0.5 }); ui.text(c, bw / 2, 46, `3x ${(after * 100).toFixed(1)}%`, { color: '5', ox: 0.5 });
+        const c = ui.box(body, x0 + i * (bw + 4), ty), bg = ui.panel(c, 0, 0, bw, 56, 'card'), after = odds([...run.strip, { id: s, gold: false }]).triple;
+        ui.img(c, bw / 2, 6, `s_${s}`, 0.5); ui.text(c, bw / 2, 32, SYMBOLS[s].name, { color: 'Y', ox: 0.5 }); ui.text(c, bw / 2, 43, `3x ${(after * 100).toFixed(1)}%`, { color: '5', ox: 0.5 });
         bg.setInteractive({ useHandCursor: true }).on('pointerup', () => act(i));
-        ui.buttons.push({ id: `offer${i}`, box: c, o: { id: `offer${i}`, x: c.x, y: c.y, w: bw, h: 62, key: String(i + 1), onClick: () => act(i) }, layer: ui.layerOf(c), enabled: true, trigger: () => act(i) });
+        ui.buttons.push({ id: `offer${i}`, box: c, o: { id: `offer${i}`, x: c.x, y: c.y, w: bw, h: 56, key: String(i + 1), onClick: () => act(i) }, layer: ui.layerOf(c), enabled: true, trigger: () => act(i) });
       });
-      ty += 68;
+      ty += 60;
     }
-    const pickable = mode !== 'add', cols = Math.floor((W - 16) / 28), sorted = run.strip.map((s, i) => ({ s, i })).sort((a, b) => a.s.id.localeCompare(b.s.id) || Number(b.s.gold) - Number(a.s.gold)), n = Math.min(cols, sorted.length), x0 = Math.floor(cx - (n * 28) / 2);
+    const pickable = mode !== 'add', cell = pickable || g.portrait ? 28 : 24, cols = Math.floor((W - 16) / cell), sorted = run.strip.map((s, i) => ({ s, i })).sort((a, b) => a.s.id.localeCompare(b.s.id) || Number(b.s.gold) - Number(a.s.gold)), n = Math.min(cols, sorted.length), x0 = Math.floor(cx - (n * cell) / 2);
     if (mode === 'add') { ui.text(body, cx, ty, `Current reels (${run.strip.length}/${B.strip.max})`, { color: '5', ox: 0.5 }); ty += 11; }
     sorted.forEach(({ s, i }, k) => {
-      const c = ui.box(body, x0 + (k % cols) * 28, ty + Math.floor(k / cols) * 28), ok = pickable && R.canEditStrip(run, mode, i);
+      const c = ui.box(body, x0 + (k % cols) * cell, ty + Math.floor(k / cols) * 28), ok = pickable && R.canEditStrip(run, mode, i);
       if (ty + Math.floor(k / cols) * 28 + 26 > y + H - 28) return;
-      const bg = ui.panel(c, 0, 0, 28, 28, ok ? 'card' : 'dark'); ui.img(c, 2, 2, (s.gold ? 'g_' : 's_') + s.id).setAlpha(pickable && !ok ? 0.35 : 1);
+      const bg = ui.panel(c, 0, 0, cell, 28, ok ? 'card' : 'dark'); ui.img(c, (cell - 24) / 2, 2, (s.gold ? 'g_' : 's_') + s.id).setAlpha(pickable && !ok ? 0.35 : 1);
       if (!ok) return;
       bg.setInteractive({ useHandCursor: true }).on('pointerup', () => act(i));
       ui.buttons.push({ id: `sym${i}`, box: c, o: { id: `sym${i}`, x: c.x, y: c.y, w: 28, h: 28, onClick: () => act(i) }, layer: ui.layerOf(c), enabled: true, trigger: () => act(i) });
@@ -126,10 +126,11 @@ export function stripPanel(g: GameScene, root: Box, free: PickKind | null): Pane
 }
 
 export function eventPanel(g: GameScene, root: Box, r: Rect): Panel {
-  const { ui, run } = g, e = EVENT[run.event!.id], done = run.event!.done, W = Math.min(r.w - 8, 300), H = g.portrait ? r.h - 8 : Math.min(r.h - 6, 168), x = Math.floor(r.x + (r.w - W) / 2), y = Math.floor(r.y + (r.h - H) / 2), cx = x + W / 2;
+  const { ui, run } = g, e = EVENT[run.event!.id], done = run.event!.done, W = Math.min(r.w - 8, 300), H = Math.min(r.h - 6, 180), x = Math.floor(r.x + (r.w - W) / 2), y = Math.floor(r.y + (r.h - H) / 2), cx = x + W / 2;
   backdrop(g, root, r); ui.panel(root, x, y, W, H, 'gold');
   ui.text(root, cx, y + 11, e.name.toUpperCase(), { color: 'Y', ox: 0.5 });
-  ui.text(root, cx, y + 28, done ?? e.text, { ox: 0.5, align: 1, width: W - 24, color: done ? 'H' : '6' });
+  ui.img(root, cx, y + 23, `i_${e.icon}`, 0.5).setScale(2);
+  ui.text(root, cx, y + 60, done ?? e.text, { ox: 0.5, align: 1, width: W - 24, color: done ? 'H' : '6' });
   if (done) { ui.button(root, { id: 'leave', x: cx - 55, y: y + H - 38, w: 110, h: 28, label: 'ONWARD', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.leave() }); return {}; }
   const h = 40, y0 = y + H - 10 - e.options.length * (h + 4);
   e.options.forEach((o, i) => {
@@ -171,7 +172,7 @@ export function shopPanel(g: GameScene, root: Box): Panel {
       const desc = d ? (s.option!.kind === 'ability' ? `${d.tag}  ${d.lines[1] ?? ''}` : d.lines.join('\n')) : s.symbol ? 'Add to reels' : `Heal ${Math.round(s.heal! * 100)}% HP`;
       cell(i, `buy${i}`, s.option ? iconOf(s.option) : s.symbol ? `s_${s.symbol}` : 'i_stew', d?.name ?? (s.symbol ? SYMBOLS[s.symbol].name : 'Hot Meal'), desc, s.price, ok, s.sold, () => buy(i));
     });
-    (['remove', 'gild'] as const).forEach((k, j) => { const p = R.servicePrice(run, k), ok = run.coins >= p && R.canEditStrip(run, k); cell(slots.length + j, `svc_${k}`, k === 'gild' ? 'i_anvil' : 'i_loadeddie', k === 'gild' ? 'Gild' : 'Remove', k === 'gild' ? 'Turn a symbol gold' : 'Take a symbol off', p, ok, false, () => { if (R.buyService(run, k)) { g.changed(); g.refresh(); } else sfx('deny'); }); });
+    (['remove', 'gild'] as const).forEach((k, j) => { const p = R.servicePrice(run, k), ok = run.coins >= p && R.canEditStrip(run, k); cell(slots.length + j, `svc_${k}`, k === 'gild' ? 'i_anvil' : 'i_ui_remove', k === 'gild' ? 'Gild' : 'Remove', k === 'gild' ? 'Turn a symbol gold' : 'Take a symbol off', p, ok, false, () => { if (R.buyService(run, k)) { g.changed(); g.refresh(); } else sfx('deny'); }); });
     ui.button(body, { id: 'leave', x: x + W / 2 - 50, y: y + H - 30, w: 100, h: 25, label: 'LEAVE', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.leave() });
   }
   draw();

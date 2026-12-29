@@ -73,10 +73,10 @@ export class GameScene extends Phaser.Scene {
     const lag = ui.rect(hud, 22, 5, w, 9, 'Y'), bar = ui.rect(hud, 22, 5, w, 9, 'R'); ui.rect(hud, 22, 5, w, 2, '7', 0.25); const sh = ui.rect(hud, 22, 15, 0, 3, 'v');
     const txt = ui.text(hud, 22 + w / 2, 6, '', { outline: true }); this.hp = { bar, lag, sh, txt, w, shown: run.hp };
     ui.button(hud, { id: 'pause', x: W - 26, y: 1, w: 24, h: 23, icon: 'i_ui_pause', style: 'grey', key: ['P', 'ESCAPE'], onClick: () => this.pause() });
-    ui.img(hud, W - 42, 1, 'i_ui_coin'); this.coinTxt = ui.text(hud, W - 44, 6, '', { color: 'Y' });
+    ui.img(hud, W - 42, W < 330 ? -1 : 1, 'i_ui_coin'); this.coinTxt = ui.text(hud, W - 44, W < 330 ? 4 : 6, '', { color: 'Y' });
     // Route dots.
-    const rt = AREAS[run.area].route, dx = 24 + w + 10, room = W - 74 - dx, gap = Math.min(12, Math.floor(room / rt.length));
-    if (gap >= 6) rt.forEach((k, i) => { const c = i < run.node ? '3' : i === run.node ? 'Y' : k === 'boss' ? 's' : k === 'elite' ? 'o' : k === 'shop' ? 'y' : k === 'event' ? 'V' : '5', z = k === 'boss' ? 6 : k === 'fight' ? 3 : 4; ui.rect(hud, dx + i * gap + 3 - (z >> 1), 9 - (z >> 1), z, z, c); if (i === run.node) ui.rect(hud, dx + i * gap + 1, 15, 5, 1, 'Y'); });
+    const rt = AREAS[run.area].route, low = W < 330, dx = low ? 24 + w + 6 : 24 + w + 10, room = W - (low ? 28 : 74) - dx, gap = Math.min(12, Math.floor(room / rt.length)), dy = low ? 10 : 0;
+    rt.forEach((k, i) => { const c = i < run.node ? '3' : i === run.node ? 'Y' : k === 'boss' ? 's' : k === 'elite' ? 'o' : k === 'shop' ? 'y' : k === 'event' ? 'V' : '5', z = k === 'boss' ? 6 : k === 'fight' ? 3 : 4; ui.rect(hud, dx + i * gap + 3 - (z >> 1), 9 + dy - (z >> 1), z, z, c); if (i === run.node && !low) ui.rect(hud, dx + i * gap + 1, 15, 5, 1, 'Y'); });
     if (W > 380) ui.text(hud, dx + rt.length * gap + 6, 6, `${run.area + 1} ${AREAS[run.area].name}`, { color: '5' });
     this.updateHud(0);
   }
@@ -139,7 +139,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Show whichever panel the run state asks for. */
   refresh(fresh = false): void {
-    const { run } = this, r = this.region; this.panelBox?.destroy(); const box = (this.panelBox = this.ui.box()); box.setDepth(10).setData('layer', 1); this.panel = null;
+    const { run } = this, r = this.region; this.panelBox?.destroy(); const box = (this.panelBox = this.ui.box()); box.setDepth(10).setData('layer', 1); this.panel = null; this.toast?.destroy(); this.toast = null;
     if (run.rewards.length) this.panel = P.rewardPanel(this, box, r);
     else if (run.picks.length) this.panel = P.stripPanel(this, box, run.picks[0]);
     else if (run.phase === 'slot') { if (this.editing) this.panel = P.stripPanel(this, box, null); else { this.panel = new SlotPanel(this, box, r, fresh); if (fresh) this.hint('slot', 'Winning brings the slot machine. Your first spin is free!'); } }
@@ -185,7 +185,7 @@ export class GameScene extends Phaser.Scene {
   /** One-time tutorial tips. Never blocks play. */
   hint(id: string, str: string): void {
     if (this.meta.hints.includes(id)) return; this.meta.hints.push(id); saveMeta(this.meta);
-    this.toast?.destroy(); const { ui, W } = this, w = Math.min(W - 12, 250), b = (this.toast = ui.box(this.over)); const t = ui.text(b, 0, 0, str, { width: w - 18 }), h = t.height + 14, x = Math.floor((W - w) / 2), y = this.portrait ? this.world.h - h - 4 : 27;
+    this.toast?.destroy(); const { ui, W } = this, w = Math.min(W - 12, 250), b = (this.toast = ui.box(this.over)); const t = ui.text(b, 0, 0, str, { width: w - 18 }), h = t.height + 14, x = Math.floor((W - w) / 2), y = this.portrait ? 27 : this.run.phase === 'fight' ? 48 : this.H - h - 2;
     ui.panel(b, x, y, w, h, 'gold'); b.bringToTop(t); t.setPosition(x + 9, y + 7); b.alpha = 0; this.tweens.add({ targets: b, alpha: 1, duration: 200 }); this.tweens.add({ targets: b, alpha: 0, delay: 6500, duration: 300, onComplete: () => b.destroy() });
   }
 
@@ -218,5 +218,5 @@ export class GameScene extends Phaser.Scene {
   }
 
   /** Read-only snapshot for the browser test. */
-  snapshot(): object { const { run, combat: c } = this; return { phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
+  snapshot(): object { const { run, combat: c } = this; return { phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, party: this.panel instanceof SlotPanel && this.panel.party, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
 }

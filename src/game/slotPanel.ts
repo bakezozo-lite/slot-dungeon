@@ -92,11 +92,11 @@ export class SlotPanel implements Panel {
       ui.button(c, { id: 'take', x: x + half + 6, y: 0, w: half, h, label: 'TAKE', style: 'green', key: ['SPACE', 'ENTER', 'T'], onClick: () => this.take() });
       return;
     }
-    const cost = R.spinCost(run), first = s.stops === null && s.extra === 0 && s.free > 0 && !s.edited, w1 = first ? 96 : Math.floor((W - 8) / 3);
+    const cost = R.spinCost(run), first = s.stops === null && s.extra === 0 && s.free > 0 && !s.edited, w1 = first ? Math.floor((W - 4) / 2) : Math.floor((W - 8) / 3);
     const spin = { id: 'spin', y: 0, h, label: 'SPIN', cost, sub: cost ? undefined : s.free > 1 ? `${s.free} FREE` : 'FREE', style: 'red' as const, key: s.free > 0 ? ['SPACE', 'S'] : 'S', enabled: R.canSpin(run), sound: 'lever' as const, onClick: () => { if (R.spin(run)) { g.changed(); this.start([false, false, false]); } } };
     const reels = { id: 'reels', y: 0, h, label: 'REELS', sub: s.edited ? 'EDITED' : 'EDIT 1', style: 'purple' as const, key: 'E', enabled: R.canEdit(run), onClick: () => g.openEdit() };
     ui.button(c, { ...spin, x, w: w1 }); ui.button(c, { ...reels, x: x + w1 + 4, w: w1 });
-    ui.button(c, { id: 'go', x: x + (w1 + 4) * 2, y: 0, w: first ? W - (w1 + 4) * 2 : w1, h, label: 'GO', style: 'green', key: s.free > 0 ? 'G' : ['SPACE', 'ENTER', 'G'], enabled: s.free === 0, onClick: () => g.leave() });
+    if (!first) ui.button(c, { id: 'go', x: x + (w1 + 4) * 2, y: 0, w: w1, h, label: 'GO', style: 'green', key: s.free > 0 ? 'G' : ['SPACE', 'ENTER', 'G'], enabled: s.free === 0, onClick: () => g.leave() });
   }
 
   private say(str: string, color: string, size = 1): void {
@@ -122,6 +122,7 @@ export class SlotPanel implements Panel {
     this.controls();
   }
 
+  get party(): boolean { return this.celebrating > 0; }
   skip(): void {
     if (this.spinning) { this.reels.forEach((q) => { if (!q.done) { q.pos = q.to + (q.nudge ? 1 : 0); q.done = true; q.nudge = false; } }); sfx('stop2'); this.finish(); } else if (this.celebrating > 0) this.celebrating = 0.001;
   }
@@ -159,7 +160,7 @@ export class SlotPanel implements Panel {
       });
     }
     const lit = run.meter, party = this.celebrating > 0 || lit >= B.slot.meterMax;
-    this.bulbs.forEach((b, i) => { const on = party ? Math.floor(this.t * 10 + i) % 2 === 0 : i < lit; b.setTint(col(on ? 'Y' : 'b')); });
+    this.bulbs.forEach((b, i) => { const on = party ? Math.floor(this.t * 10 + i) % 2 === 0 : i < lit; b.setTint(col(on ? 'Y' : 'c')); });
     if (this.rays) { this.rays.rotation += dt * 0.6; if (this.celebrating <= 0) this.rays.setAlpha(Math.max(0, this.rays.alpha - dt * 2)); }
   }
 
@@ -217,12 +218,12 @@ export class SlotPanel implements Panel {
     res.payouts.forEach((p, i) => ui.s.time.delayedCall(i * 90, () => {
       if (!this.root.active) return;
       const q = this.reels[p.reel], t = ui.text(g.over, q.x + REEL_W / 2, q.y + 16, p.text, { color: p.text === '...' ? '5' : 'H', outline: true, ox: 0.5 });
-      ui.s.tweens.add({ targets: t, y: t.y - 26, duration: 900, ease: 'Cubic.out', onComplete: () => t.destroy() }); if (p.text !== '...') sfx('reward');
+      ui.s.tweens.add({ targets: t, y: t.y - 26, duration: 620, ease: 'Cubic.out', onComplete: () => t.destroy() }); if (p.text !== '...') sfx('reward');
     }));
     if (res.coins) { sfx('coin'); const t = ui.text(g.over, this.rx, this.ry, `+${res.coins} COINS`, { size: 2, color: 'Y', outline: true, ox: 0.5 }); ui.s.tweens.add({ targets: t, y: t.y - 30, duration: 1100, ease: 'Cubic.out', onComplete: () => t.destroy() }); this.sparkle(this.rx, this.ry, 24, 'yYo'); }
     g.changed(); this.reels.forEach((q) => q.glow.setAlpha(0));
     this.say('', '7');
-    ui.s.time.delayedCall(run.rewards.length ? 420 : 0, () => { if (!this.root.active) return; if (R.busy(run)) g.refresh(); else { this.controls(); if (has(run, 'spare') || run.coins > 0) g.hint('edit', 'REELS lets you add, remove or gild one symbol at every stop. More of one symbol means more matches.'); } });
+    ui.s.time.delayedCall(run.rewards.length ? (res.payouts.length ? 620 : 150) : 0, () => { if (!this.root.active) return; if (R.busy(run)) g.refresh(); else { this.controls(); if (has(run, 'spare') || run.coins > 0) g.hint('edit', 'REELS lets you add, remove or gild one symbol at every stop. More of one symbol means more matches.'); } });
     this.ctl.removeAll(true);
   }
 }

@@ -26,6 +26,9 @@ async function play(name) {
   const press = async (id) => { const b = (await buttons()).find((x) => x.id === id && x.enabled); if (!b) return false; if (SIZES[name].hasTouch) await page.touchscreen.tap(b.x, b.y); else await page.mouse.click(b.x, b.y); return true; };
   await shot('title'); await press('help'); await page.waitForTimeout(200); await shot('help'); await press('closeHelp'); await page.waitForTimeout(100);
   await press('newrun'); await page.waitForTimeout(600);
+  // --from desktop:2-1,portrait:3-5 starts that window at area 2 stop 1, and so on.
+  const from = (arg('from', '').split(',').find((x) => x.startsWith(`${name}:`)) ?? '').split(':')[1];
+  if (from) { const [a, n] = from.split('-').map(Number); await page.evaluate(([a, n]) => { const g = window.__sd.game.scene.getScene('game'); Object.assign(g.run, { area: a - 1, node: n - 1, phase: 'walk' }); g.scene.restart({ run: g.run }); }, [a, n]); await page.waitForTimeout(400); log.push(`started at ${from}`); }
   if (boost) await page.evaluate(() => { const r = window.__sd.game.scene.getScene('game').run; Object.assign(r.stats, { atk: 60, maxHp: 900, armor: 40, luck: 20 }); r.hp = 900; r.coins = 300; });
   await press('speed');
   const t0 = Date.now(); let last = '', stuck = Date.now(), edits = 0, spins = 0, paused = false, n = 0;
@@ -39,7 +42,7 @@ async function play(name) {
     else if (s.rewards) { await page.waitForTimeout(350); await shot(`${tag}-reward`); if (!(await press('card0'))) await press('skipReward'); }
     else if (s.picks) { await shot(`${tag}-pick`); const b = bs.find((x) => x.id.startsWith('sym')); if (b) await press(b.id); else await press('closeEdit'); }
     else if (s.phase === 'slot') {
-      if (has('skip')) { await shot(`${tag}-spinning`); if (++spins % 3 === 0) await press('skip'); }
+      if (has('skip')) { if (s.party) { await page.waitForTimeout(350); await shot(`${tag}-jackpot`); } await shot(`${tag}-spinning`); if (++spins % 3 === 0) await press('skip'); }
       else if (has('take')) { await shot(`${tag}-result`); if (n % 2 && has('lock0') && has('respin')) { await press('lock0'); await page.waitForTimeout(80); await shot(`${tag}-locked`); await press('respin'); await page.waitForTimeout(100); } else await press('take'); }
       else if (has('offer0')) { await shot(`${tag}-edit`); if (edits % 3 === 1 && has('mode_remove')) { await press('mode_remove'); await page.waitForTimeout(100); await shot(`${tag}-remove`); const b = (await buttons()).find((x) => x.id.startsWith('sym')); await press(b.id); } else await press('offer0'); edits++; }
       else if (has('spin') && !has('go')) { await page.waitForTimeout(500); await shot(`${tag}-ready`); await press('spin'); }
