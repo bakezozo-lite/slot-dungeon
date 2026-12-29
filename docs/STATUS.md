@@ -32,7 +32,6 @@ Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time.
 ## Known issues
 - Windows smaller than about 800x450 device pixels use fractional scaling, so pixels look slightly uneven there.
 - The rest of a long item list in the Build window's Details page is cut off with "...".
-- GitHub refused pushes from the first session (the Claude GitHub App was not installed), so the branch and pull request may still need to be pushed.
 
 ## Tested
 - Unit tests: odds, payouts, locks, meter, edits, combat, every ability, item and event, unlocks, save determinism, difficulty band.
