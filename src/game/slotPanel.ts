@@ -160,6 +160,8 @@ export class SlotPanel implements Panel {
       });
     }
     const lit = run.meter, party = this.celebrating > 0 || lit >= B.slot.meterMax;
+    // Matched symbols keep pulsing so the eye finds the win.
+    if (run.slot!.result === 'open' && !this.spinning) this.reels.forEach((q) => { if (q.glow.alpha > 0) q.glow.setAlpha(0.6 + Math.sin(this.t * 9) * 0.3); });
     this.bulbs.forEach((b, i) => { const on = party ? Math.floor(this.t * 10 + i) % 2 === 0 : i < lit; b.setTint(col(on ? 'Y' : 'c')); });
     if (this.rays) { this.rays.rotation += dt * 0.6; if (this.celebrating <= 0) this.rays.setAlpha(Math.max(0, this.rays.alpha - dt * 2)); }
   }

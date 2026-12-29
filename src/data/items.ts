@@ -16,12 +16,12 @@ export const ITEMS: ItemDef[] = [
   { id: 'cloak', name: 'Shadow Cloak', pool: 'dagger', mods: { crit: 6, dodge: 4 } },
   { id: 'hook', name: 'Stun Hook', pool: 'dagger', mods: { stunHit: 5, spd: 8 } },
 
-  { id: 'chainmail', name: 'Chain Mail', pool: 'shield', mods: { armor: 7 } },
-  { id: 'towershield', name: 'Tower Shield', pool: 'shield', mods: { startShield: 14 } },
-  { id: 'spikes', name: 'Spiked Plate', pool: 'shield', mods: { thorns: 10, armor: 3 } },
+  { id: 'chainmail', name: 'Chain Mail', pool: 'shield', mods: { armor: 7, atk: 0.8 } },
+  { id: 'towershield', name: 'Tower Shield', pool: 'shield', mods: { startShield: 14, atk: 0.8 } },
+  { id: 'spikes', name: 'Spiked Plate', pool: 'shield', mods: { thorns: 14, armor: 3 } },
   { id: 'stoneheart', name: 'Stone Heart', pool: 'shield', mods: { maxHp: 18 } },
   { id: 'boots', name: 'Swift Boots', pool: 'shield', mods: { dodge: 5, spd: 3 } },
-  { id: 'crest', name: 'Lion Crest', pool: 'shield', mods: { armor: 4, atk: 1.6 } },
+  { id: 'crest', name: 'Lion Crest', pool: 'shield', mods: { armor: 4, atk: 2 } },
 
   { id: 'stew', name: 'Hot Stew', pool: 'heart', healPct: 0.4 },
   { id: 'vitality', name: 'Vitality', pool: 'heart', mods: { maxHp: 15 } },

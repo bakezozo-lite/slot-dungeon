@@ -3,22 +3,43 @@
 _Read this first when continuing the work._
 
 ## Done
-- M0: plan, status, CLAUDE.md, draft PR
+All milestones M0-M6: a complete run from title screen to win or loss, 3 areas, 14 enemy types (3 bosses),
+8 abilities, 25 items, 14 relics, 8 events, shops, 3 loadouts, 7 permanent unlocks, saving, tutorial tips,
+pause, mute, generated art, sound effects and music, single-file offline build.
 
 ## In progress
-- M1: ugly but playable loop
+- Nothing half-finished.
 
-## Next
-- M2 slot machine depth
+## Next (best ideas)
+1. Play it by hand and tune feel: sound levels, spin length, fight length.
+2. Give armor builds a stronger way to deal damage. Their last boss takes about 2 minutes in simulation.
+3. More variety per area (a second boss, more events), once the feel is right.
+
+## Balance (npm run sim 400)
+Win rate of simulated players: ignores reel shaping 18%, random choices 9%, focused builds 54-78%.
+Estimated run length 16-20 minutes at 1x. That is an estimate from fight time plus assumed thinking time.
 
 ## Decisions
-- Phaser 3.90 rather than the newer 4.x: mature, well-known API, and nothing here needs v4.
-- One shared strip for all three reels (not three separate strips): edits matter more and the odds are easy to read.
-- One free spin after each fight; coins pay for extra spins, re-spins, edits and shops.
-- Logic is pure TypeScript in `src/core`, without Phaser, so it can be tested and simulated.
+- Phaser 3.90 rather than the newer 4.x: mature, well-known API, nothing here needs v4.
+- One shared strip for all three reels: edits matter more and odds are easy to read.
+- One free spin after each fight (2 after a boss); coins pay for extra spins, re-spins and shops.
+- Adding a symbol is free, once per stop. Simulation showed that paid edits were not worth their price, which killed the core idea.
+- Triples are taken automatically after the celebration, since re-spinning one never makes sense.
+- Logic is pure TypeScript in `src/core`, without Phaser. A reload during a fight restarts that fight from the same seed.
+- `play/slot-dungeon.html` is committed on purpose, so the game can be opened without building.
+- Milestones 1-6 landed in fewer, larger commits than planned, because logic, art and UI were built as separate layers.
 
-## Known bugs
-- none yet
+## Known issues
+- Windows smaller than about 800x450 device pixels use fractional scaling, so pixels look slightly uneven there.
+- The rest of a long item list in the Build window's Details page is cut off with "...".
+- GitHub refused pushes from the first session (the Claude GitHub App was not installed), so the branch and pull request may still need to be pushed.
+
+## Tested
+- Unit tests: odds, payouts, locks, meter, edits, combat, every ability, item and event, unlocks, save determinism, difficulty band.
+- Headless Chromium with real clicks and taps: 1280x720, 390x844, 844x340, 375x560. Later areas were reached with a boosted hero.
+- `npm run checks`: resume, rotation, keyboard-only play, mute, damaged saves, win and death screens, ability replacement.
 
 ## Not tested here
-- nothing yet
+- Real phones, Safari and Firefox. Only headless Chromium was available.
+- How the sound and music actually sound. Each effect was only checked to render a non-silent, unclipped signal; the music was not checked.
+- Whether it is fun, and real run length with a human playing.

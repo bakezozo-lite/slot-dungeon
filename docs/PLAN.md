@@ -25,7 +25,7 @@ Editing one symbol therefore changes all three reels at once, which makes edits 
 
 | Symbol | Class | Single (consolation) | Pair | Triple |
 |---|---|---|---|---|
-| Sword | weapon | small ATK | pick 1 of 2 weapon items | pick 1 of 3, x2.5 power |
+| Sword (raw attack) / Dagger (speed, crit, poison) | weapon | small ATK | pick 1 of 2 weapon items | pick 1 of 3, x2.5 power |
 | Shield | armor | small shield for next fight | pick 1 of 2 armor items | pick 1 of 3, x2.5 power |
 | Tome | ability | small ability power | learn / level an ability | pick 1 of 3, more levels |
 | Heart | healing | small heal | pick 1 of 2 heal options | pick 1 of 3, x2.5 power |
@@ -45,7 +45,7 @@ Player influence:
 - **Spin**: one free spin per stop; extra spins cost rising coins.
 - **Lock + re-spin**: after a spin, lock reels and pay to re-spin the rest. Locks cost more
   the more you hold; the price rises with each re-spin at the same stop.
-- **Edit** (one per stop, costs coins; also in shops/events): add 1 of 3 offered symbols,
+- **Edit** (one per stop; adding is free, removing and gilding cost a few coins; also in shops/events): add 1 of 3 offered symbols,
   remove a symbol, or gild one (gold: +25% potency per gold symbol in the match, double single value).
 - Strip size limits: 6 to 16.
 
@@ -57,7 +57,7 @@ Fixed-step simulation (50 ms) in pure TypeScript, no Phaser. The view only plays
 
 - Hero attacks the nearest enemy automatically. Up to 3 abilities with cooldowns, triggered by the player.
 - Auto-ability toggle, 1x/2x speed.
-- Damage taken = `dmg * 50 / (50 + armor)`, then shield absorbs, then HP. Dodge can negate it.
+- Damage taken = `dmg * 45 / (45 + armor)`, then shield absorbs, then HP. Dodge can negate it.
 - Crits x2. Poison, burn, stun, lifesteal, thorns, regen as simple effects.
 - Some enemies **wind up heavy attacks** (telegraphed): stun or shield at the right time
   beats auto-casting. That is where manual play earns its keep.
@@ -69,7 +69,7 @@ Fixed-step simulation (50 ms) in pure TypeScript, no Phaser. The view only plays
 - **Enemies**: slime, bat, skeleton, bone archer / shroom, spider, goblin thief / imp, cursed knight, mimic, card cultist.
 - **Bosses**: Bone King (summons), Broodmother (poison, spiderlings), One-Armed Bandit (a living slot machine that spins its own attacks).
 - **Abilities (8)**: Power Strike, Fireball, Frost Nova, Whirlwind, Chain Bolt, Holy Light, Shield Wall, Venom Flask.
-- **Items (20+)**: weapon, armor and healing pools; plus 12 relics with rule-changing effects.
+- **Items (20+)**: weapon, armor and healing pools; plus 14 relics with rule-changing effects.
 - **Events (8)**, one shop per area.
 - **Unlock track**: starting coins, extra relics, wild symbol, two alternate loadouts (Rogue, Mage).
 
@@ -100,13 +100,13 @@ play/        committed single-file build, opens offline
 
 ## 7. Milestones
 
-- [ ] **M0 Plan**: PLAN, STATUS, CLAUDE.md, draft PR
-- [ ] **M1 Ugly but playable**: walk, auto-fight, coins, spin, reward, next fight, death, restart
-- [ ] **M2 Slot machine**: match tiers, locks, re-spins, editing reels, odds tests
-- [ ] **M3 Content**: abilities, 6+ enemies, 20+ items, area 1 and boss
-- [ ] **M4 Look and sound**: pixel art, animation, sound, jackpot effects
-- [ ] **M5 Full run**: areas 2-3, shop, events, unlocks, saving
-- [ ] **M6 Finish**: title, tutorial, pause, mute, balance, bug fixing, README
+- [x] **M0 Plan**: PLAN, STATUS, CLAUDE.md, draft PR
+- [x] **M1 Ugly but playable**: walk, auto-fight, coins, spin, reward, next fight, death, restart
+- [x] **M2 Slot machine**: match tiers, locks, re-spins, editing reels, odds tests
+- [x] **M3 Content**: abilities, 6+ enemies, 20+ items, area 1 and boss
+- [x] **M4 Look and sound**: pixel art, animation, sound, jackpot effects
+- [x] **M5 Full run**: areas 2-3, shop, events, unlocks, saving
+- [x] **M6 Finish**: title, tutorial, pause, mute, balance, bug fixing, README
 
 Each milestone: unit tests, build, browser playtest on desktop + phone, screenshots reviewed.
 
