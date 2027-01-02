@@ -9,7 +9,10 @@ const write = (k: string, v: unknown): void => { try { if (v === null) localStor
 
 export function loadMeta(): Meta {
   const base = newMeta(), m = read<Partial<Meta>>(META);
-  return m && m.v === 1 ? { ...base, ...m, settings: { ...base.settings, ...m.settings } } : base;
+  if (!m || m.v !== 1) return base;
+  const settings = { ...base.settings, ...m.settings };
+  for (const k of ['sfxVol', 'musicVol'] as const) { const v = Number(settings[k]); settings[k] = Number.isFinite(v) ? Math.min(10, Math.max(0, Math.round(v))) : base.settings[k]; }
+  return { ...base, ...m, settings };
 }
 export const saveMeta = (m: Meta): void => write(META, m);
 /** Cheap shape check, so a damaged or hand-edited save can never block the title screen. */

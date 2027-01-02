@@ -35,7 +35,7 @@ export class GameScene extends Phaser.Scene {
   init(d: { run: Run }): void { this.run = d.run; this.meta = loadMeta(); this.combat = null; this.editing = false; this.bank = null; this.paused = false; this.modal = null; this.panel = null; this.panelBox = null; this.toast = null; this.boss = null; this.acc = this.walkT = this.endT = 0; this.meet = 'off'; }
   create(): void {
     this.ui = new UI(this); this.input.on('pointerdown', initAudio); this.input.keyboard?.on('keydown', initAudio);
-    setAudio(this.meta.settings.sfx, this.meta.settings.music); this.coinShown = this.run.coins;
+    setAudio(this.meta.settings); this.coinShown = this.run.coins;
     this.layout();
     this.scale.on('resize', this.relayout, this);
     const hide = () => { if (document.hidden && this.run.phase === 'fight' && !this.paused) this.pause(); };
@@ -181,8 +181,7 @@ export class GameScene extends Phaser.Scene {
     }));
   }
   private openBuild(then?: () => void): void { this.openModal((b) => P.buildPanel(this, b, () => { if (then) then(); else this.closeModal(); })); }
-  toggleSfx(): void { const s = this.meta.settings; s.sfx = !s.sfx; setAudio(s.sfx, s.music); saveMeta(this.meta); }
-  toggleMusic(): void { const s = this.meta.settings; s.music = !s.music; setAudio(s.sfx, s.music); saveMeta(this.meta); }
+  audioChanged(): void { setAudio(this.meta.settings); saveMeta(this.meta); }
 
   private banner(str: string, danger = false): void {
     const { ui, W } = this, b = ui.box(this.over, 0, 0), y = Math.round((this.portrait ? this.world.h : this.H) * 0.36); ui.rect(b, 0, y - 6, W, 28, '0', 0.75); ui.rect(b, 0, y - 6, W, 1, danger ? 's' : 'y'); ui.rect(b, 0, y + 21, W, 1, danger ? 's' : 'y');
@@ -191,8 +190,9 @@ export class GameScene extends Phaser.Scene {
   /** One-time tutorial tips. Never blocks play. */
   hint(id: string, str: string): void {
     if (this.meta.hints.includes(id)) return; this.meta.hints.push(id); saveMeta(this.meta);
-    this.toast?.destroy(); const { ui, W } = this, w = Math.min(W - 12, 250), b = (this.toast = ui.box(this.over)); const t = ui.text(b, 0, 0, str, { width: w - 18 }), h = t.height + 14, x = Math.floor((W - w) / 2), y = this.portrait ? 27 : this.run.phase === 'fight' ? 48 : this.H - h - 2;
-    ui.panel(b, x, y, w, h, 'gold'); b.bringToTop(t); t.setPosition(x + 9, y + 7); b.alpha = 0; this.tweens.add({ targets: b, alpha: 1, duration: 200 }); this.tweens.add({ targets: b, alpha: 0, delay: 6500, duration: 300, onComplete: () => b.destroy() });
+    this.toast?.destroy(); // At the slot machine in landscape the tip gets one long line, to stay below the buttons.
+    const { ui, W } = this, low = !this.portrait && this.run.phase === 'slot', max = Math.min(W - 12, low ? 380 : 250), b = (this.toast = ui.box(this.over)); const t = ui.text(b, 0, 0, str, { width: max - 18 }), w = low ? Math.ceil(t.width) + 18 : max, pad = low ? 5 : 7, h = t.height + pad * 2, x = Math.floor((W - w) / 2), y = this.portrait ? 27 : this.run.phase === 'fight' ? 48 : this.H - h - 1;
+    ui.panel(b, x, y, w, h, 'gold'); b.bringToTop(t); t.setPosition(x + 9, y + pad); b.alpha = 0; this.tweens.add({ targets: b, alpha: 1, duration: 200 }); this.tweens.add({ targets: b, alpha: 0, delay: 6500, duration: 300, onComplete: () => b.destroy() });
   }
 
   // -------------------------------------------------------------- frame

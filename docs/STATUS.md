@@ -7,7 +7,11 @@ All milestones M0-M6: a complete run from title screen to win or loss, 3 areas, 
 8 abilities, 25 items, 14 relics, 8 events, shops, 3 loadouts, 7 permanent unlocks, saving, tutorial tips,
 pause, mute, generated art, sound effects and music, single-file offline build.
 
-## In progress: polish update after the first human playtest (not yet merged)
+## In progress: second polish round (branch, not yet merged)
+- Volume sliders (0-10) for sound and music, on the title screen and in the pause menu. Mute keeps the level.
+- The "Your reels" list could grow over the TAKE button. It now adds columns instead of height; checked with 16 kinds.
+
+## Done: first polish round after the first human playtest (merged, PR 2)
 First human run: a win on the first try as Knight, 48 enemies, 35 spins, 6 jackpots. Feedback: fun, rough edges.
 - Every event and the shop now has an animated sprite (`src/art/encounters.ts`) that the hero walks up to before the panel opens. A test fails if an event has none.
 - Event panels sit beside the encounter. The shop panel shows the trader.
@@ -42,7 +46,7 @@ Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time.
 - Unit tests: odds, payouts, locks, meter, edits, combat, every ability, item and event, unlocks, save determinism, difficulty band.
 - Headless Chromium with real clicks and taps: 1280x720, 390x844, 844x340, 375x560. Later areas were reached with a boosted hero.
 - Two full runs by the test bot with a normal hero, on a build from just before the last boss tuning: a win at 1x on desktop (about 7 minutes, instant clicks) and a death in area 2 on portrait at 2x. No console errors.
-- `npm run checks`: resume, rotation, keyboard-only play, walking up to every event and the shop, mute, damaged saves, win and death screens, ability replacement.
+- `npm run checks`: resume, rotation, keyboard-only play, walking up to every event and the shop, volume sliders, reel list overlap, mute, damaged saves, win and death screens, ability replacement.
 
 ## Not tested here
 - Real phones, Safari and Firefox. Only headless Chromium was available.

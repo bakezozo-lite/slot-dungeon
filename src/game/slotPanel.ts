@@ -64,20 +64,28 @@ export class SlotPanel implements Panel {
     run.strip.forEach((x) => { const k = (x.gold ? 'g_' : 's_') + x.id; count.set(k, (count.get(k) ?? 0) + 1); });
     const list = [...count].sort((a, b) => b[1] - a[1]), o = odds(run.strip), pct = (n: number) => `${(n * 100).toFixed(n < 0.1 ? 1 : 0)}%`;
     if (wide) {
-      const x = mx + MW + 6, w = Math.min(108, this.r.x + this.r.w - x - 4), cols = Math.max(2, Math.floor((w - 8) / 40)), rows = Math.ceil(list.length / cols);
-      ui.panel(this.root, x, my, w, 34 + rows * 25, 'stone'); ui.text(this.root, x + 7, my + 7, 'YOUR REELS', { color: 'e' });
-      list.forEach(([k, n], i) => { const cx = x + 6 + (i % cols) * 40, cy = my + 17 + Math.floor(i / cols) * 25; ui.img(this.root, cx, cy, k); ui.text(this.root, cx + 25, cy + 9, `x${n}`); });
-      ui.text(this.root, x + 7, my + 22 + rows * 25, `Three ${pct(o.triple)}`, { color: 'Y' });
+      // Never taller than the machine, so the buttons below it always stay clear: more kinds means more columns.
+      const x = mx + MW + 6, w = Math.min(108, this.r.x + this.r.w - x - 4), room = mh + 8, rowsFor = (c: number) => Math.ceil(list.length / c);
+      const cols = [2, 3].find((c) => 23 + rowsFor(c) * 25 <= room) ?? 4, cell = Math.floor((w - 8) / cols);
+      ui.panel(this.root, x, my, w, 23 + rowsFor(cols) * 25, 'stone'); ui.text(this.root, x + 7, my + 7, 'YOUR REELS', { color: 'e' });
+      list.forEach(([k, n], i) => this.tally(k, n, x + 4 + (i % cols) * cell, my + 17 + Math.floor(i / cols) * 25, cell));
       const lw = Math.min(104, mx - this.r.x - 10), lx = mx - lw - 6;
       ui.panel(this.root, lx, my, lw, 82, 'stone');
       const info: [string, string][] = [['Two alike', pct(o.pair)], ['Three alike', pct(o.triple)], ['Nudge luck', `${Math.round(run.stats.luck)}%`], ['Relic shards', `${run.shards}/${B.slot.shardsPerRelic}`], ['Jackpot', `${run.meter}/${B.slot.meterMax}`]];
       info.forEach(([a, b], i) => { ui.text(this.root, lx + 7, my + 8 + i * 14, a, { color: '5' }); ui.text(this.root, lx + lw - 7, my + 8 + i * 14, b, { color: i === 1 ? 'Y' : '7', ox: 1 }); });
     } else {
-      const y = my + mh + 50, room = bottom - y, cols = Math.floor((this.r.w - 12) / 42), rows = Math.min(Math.ceil(list.length / cols), Math.max(0, Math.floor((room - 14) / 25)));
+      const y = my + mh + 50, room = bottom - y, fit = Math.max(0, Math.floor((room - 14) / 25)), per = (c: number) => Math.floor((this.r.w - 12) / c);
+      const cell = Math.ceil(list.length / per(42)) <= fit ? 42 : 27, cols = per(cell), rows = Math.min(Math.ceil(list.length / cols), fit);
       ui.text(this.root, this.r.x + this.r.w / 2, y, `Pair ${pct(o.pair)}   Three ${pct(o.triple)}   Shards ${run.shards}/${B.slot.shardsPerRelic}`, { color: '5', ox: 0.5 });
-      const shownList = list.slice(0, rows * cols), x0 = this.r.x + Math.floor((this.r.w - Math.min(cols, shownList.length) * 42) / 2);
-      shownList.forEach(([k, n], i) => { const cx = x0 + (i % cols) * 42, cy = y + 12 + Math.floor(i / cols) * 25; ui.img(this.root, cx, cy, k); ui.text(this.root, cx + 26, cy + 9, `x${n}`); });
+      const shownList = list.slice(0, rows * cols), x0 = this.r.x + Math.floor((this.r.w - Math.min(cols, shownList.length) * cell) / 2);
+      shownList.forEach(([k, n], i) => this.tally(k, n, x0 + (i % cols) * cell, y + 12 + Math.floor(i / cols) * 25, cell));
     }
+  }
+
+  /** One symbol with its count: beside the icon when there is room, on its corner when there is not. */
+  private tally(k: string, n: number, x: number, y: number, cell: number): void {
+    const { ui } = this.g, tight = cell < 38; ui.img(this.root, x + (tight ? Math.floor((cell - 24) / 2) : 0), y, k);
+    if (!tight) ui.text(this.root, x + 25, y + 9, `x${n}`); else if (n > 1) ui.text(this.root, x + Math.floor((cell + 24) / 2), y + 15, String(n), { outline: true, ox: 1 });
   }
 
   private controls(): void {

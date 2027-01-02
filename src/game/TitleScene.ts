@@ -7,7 +7,7 @@ import * as R from '../core/run';
 import { seedFromText } from '../core/rng';
 import { initAudio, music, setAudio, sfx } from '../audio/sound';
 import { col } from '../art/palette';
-import { helpPanel } from './panels';
+import { helpPanel, soundPanel } from './panels';
 import { loadMeta, loadRun, saveMeta, saveRun } from './save';
 import { buildSteps } from './textures';
 import { UI, type Box } from './ui';
@@ -21,11 +21,11 @@ export class BootScene extends Phaser.Scene {
 }
 
 export class TitleScene extends Phaser.Scene {
-  ui!: UI; meta!: Meta; private world!: World; private root!: Box; private help = false; private cycle = 0; private syms: Phaser.GameObjects.Image[] = [];
+  ui!: UI; meta!: Meta; private world!: World; private root!: Box; private help: 'help' | 'sound' | null = null; private cycle = 0; private syms: Phaser.GameObjects.Image[] = [];
   constructor() { super('title'); }
   create(): void {
-    this.ui = new UI(this); this.meta = loadMeta(); this.help = false; this.input.on('pointerdown', initAudio); this.input.keyboard?.on('keydown', initAudio);
-    setAudio(this.meta.settings.sfx, this.meta.settings.music); music('title'); this.draw(); this.scale.on('resize', this.draw, this); this.events.once('shutdown', () => { this.scale.off('resize', this.draw, this); this.tweens.killAll(); });
+    this.ui = new UI(this); this.meta = loadMeta(); this.help = null; this.input.on('pointerdown', initAudio); this.input.keyboard?.on('keydown', initAudio);
+    setAudio(this.meta.settings); music('title'); this.draw(); this.scale.on('resize', this.draw, this); this.events.once('shutdown', () => { this.scale.off('resize', this.draw, this); this.tweens.killAll(); });
   }
   private draw(): void {
     this.tweens.killAll(); [...this.children.list].forEach((o) => o.destroy()); const { ui, meta } = this, W = Math.ceil(this.scale.width), H = Math.ceil(this.scale.height), portrait = H > W, open = unlockedIds(meta), lo = LOADOUTS.find((l) => l.id === meta.loadout) ?? LOADOUTS[0];
@@ -44,17 +44,15 @@ export class TitleScene extends Phaser.Scene {
     ui.panel(this.root, x, y, bw, 30, 'stone'); ui.text(this.root, cx, y + 6, lo.name, { color: 'Y', ox: 0.5 }); ui.text(this.root, cx, y + 17, many ? lo.desc.split('.')[0] : 'Rogue unlocks at 18 chips', { color: '5', ox: 0.5 });
     if (many) { ui.button(this.root, { id: 'prev', x: x - 27, y: y + 1, w: 24, h: 28, label: '<', style: 'purple', key: 'ARROWLEFT', onClick: () => step(-1) }); ui.button(this.root, { id: 'next', x: x + bw + 3, y: y + 1, w: 24, h: 28, label: '>', style: 'purple', key: 'ARROWRIGHT', onClick: () => step(1) }); }
     y += 34; const s = meta.settings;
-    ui.button(this.root, { id: 'help', x, y, w: 70, h: 25, label: 'HOW TO', style: 'purple', key: 'H', onClick: () => { this.help = true; this.draw(); } });
-    ui.button(this.root, { id: 'sfx', x: x + 74, y, w: 36, h: 25, icon: s.sfx ? 'i_ui_sound' : 'i_ui_mute', style: s.sfx ? 'blue' : 'grey', key: 'M', onClick: () => { s.sfx = !s.sfx; this.audio(); } });
-    ui.button(this.root, { id: 'music', x: x + 114, y, w: 36, h: 25, icon: 'i_ui_music', style: s.music ? 'blue' : 'dark', onClick: () => { s.music = !s.music; this.audio(); } });
+    ui.button(this.root, { id: 'help', x, y, w: 73, h: 25, label: 'HOW TO', style: 'purple', key: 'H', onClick: () => { this.help = 'help'; this.draw(); } });
+    const loud = (s.sfx && s.sfxVol > 0) || (s.music && s.musicVol > 0); ui.button(this.root, { id: 'sound', x: x + 77, y, w: 73, h: 25, icon: loud ? 'i_ui_sound' : 'i_ui_mute', label: 'SOUND', style: loud ? 'blue' : 'grey', key: 'M', onClick: () => { this.help = 'sound'; this.draw(); } });
     const next = UNLOCKS.find((u) => meta.chips < u.chips); ui.rect(this.root, 0, H - 14, W, 14, '0', 0.7);
     ui.text(this.root, 5, H - 10, `Chips ${meta.chips}`, { color: 'Y' }); ui.text(this.root, W - 5, H - 10, next ? `Next unlock ${next.chips}: ${next.name}` : `Wins ${meta.wins}`, { color: '5', ox: 1 });
-    if (this.help) { const b = ui.box(); b.setData('layer', 5); helpPanel(ui, b, W, H, () => { this.help = false; this.draw(); }); }
+    if (this.help) { const b = ui.box(), shut = () => { this.help = null; this.draw(); }; b.setData('layer', 5); if (this.help === 'help') helpPanel(ui, b, W, H, shut); else soundPanel(ui, b, W, H, s, () => { setAudio(s); saveMeta(meta); }, shut); }
   }
   private logo(str: string, cx: number, y: number, size: number, c: string, shade: string): void {
     [...[2, 1].map((d) => [d, shade] as const), [0, c] as const].forEach(([d, k]) => this.ui.text(this.root, cx, y + d * 2 - 2, str, { size, color: k, outline: true, ox: 0.5 }));
   }
-  private audio(): void { setAudio(this.meta.settings.sfx, this.meta.settings.music); saveMeta(this.meta); this.draw(); }
   private start(): void {
     const q = new URLSearchParams(location.search).get('seed'), seed = q ? (/^\d+$/.test(q) ? Number(q) >>> 0 : seedFromText(q)) : (Math.random() * 2 ** 32) >>> 0;
     saveRun(null); sfx('lever'); this.scene.start('game', { run: R.newRun(seed, this.meta.loadout, unlockedIds(this.meta)) });

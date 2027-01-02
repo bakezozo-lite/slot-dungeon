@@ -8,7 +8,8 @@ import { odds } from '../core/reels';
 import * as R from '../core/run';
 import { attackInterval, cooldown, describe, modsText, scaleMods, totalAtk } from '../core/stats';
 import type { PickKind, RewardOption } from '../core/types';
-import { sfx } from '../audio/sound';
+import { col } from '../art/palette';
+import { sfx, VOL_MAX } from '../audio/sound';
 import type { GameScene } from './GameScene';
 import type { Box } from './ui';
 
@@ -219,6 +220,28 @@ export function buildPanel(g: GameScene, root: Box, close: () => void): Panel {
   draw(); return {};
 }
 
+type Settings = GameScene['meta']['settings'];
+const VOL_ROW = 24;
+/** Sound and music, each with a mute button and a volume slider. */
+export function volumeRows(ui: GameScene['ui'], root: Box, x: number, y: number, w: number, set: Settings, changed: () => void): void {
+  ([['sfx', 'sfxVol', 'i_ui_sound', 'M', 'V'], ['music', 'musicVol', 'i_ui_music', 'N', 'q']] as const).forEach(([on, vol, icon, key, color], i) => {
+    const yy = y + i * VOL_ROW, holder = ui.box(root), num = ui.text(root, x + w, yy + 8, '', { color: '6' });
+    const paint = () => {
+      const live = set[on] && set[vol] > 0; holder.removeAll(true);
+      ui.button(holder, { id: on, x, y: yy, w: 30, h: 22, icon: live ? icon : on === 'sfx' ? 'i_ui_mute' : 'i_ui_nomusic', style: live ? 'blue' : 'grey', key, onClick: () => { if (live) set[on] = false; else { set[on] = true; set[vol] ||= 5; } changed(); paint(); } });
+      bar(set[vol], !live); num.setText(live ? String(set[vol]) : 'OFF').setTint(col(live ? '7' : '4')); num.x = x + w - num.width;
+    };
+    const bar = ui.slider(root, { id: vol, x: x + 33, y: yy, w: w - 33 - 22, h: 21, value: set[vol], max: VOL_MAX, color, onChange: (v) => { set[vol] = v; set[on] = v > 0; changed(); paint(); if (on === 'sfx') sfx('coin'); } });
+    paint();
+  });
+}
+/** Title screen sound settings. */
+export function soundPanel(ui: GameScene['ui'], root: Box, W0: number, H0: number, set: Settings, changed: () => void, close: () => void): void {
+  const W = 190, H = 112, x = Math.floor((W0 - W) / 2), y = Math.floor((H0 - H) / 2); ui.blocker(root, W0, H0, 0.7); ui.panel(root, x, y, W, H, 'gold'); ui.text(root, x + W / 2, y + 10, 'SOUND', { color: 'Y', ox: 0.5 });
+  volumeRows(ui, root, x + 12, y + 25, W - 24, set, changed);
+  ui.button(root, { id: 'closeSound', x: x + W / 2 - 45, y: y + H - 34, w: 90, h: 25, label: 'DONE', style: 'green', key: ['ESCAPE', 'SPACE', 'ENTER'], onClick: close });
+}
+
 export function pausePanel(g: GameScene, root: Box, o: { resume: () => void; build: () => void; help: () => void; title: () => void; abandon: () => void }): Panel {
   const { ui, meta, run } = g, W = 176, H = 206, x = Math.floor((g.W - W) / 2), y = Math.floor((g.H - H) / 2), set = meta.settings;
   ui.blocker(root, g.W, g.H, 0.75); ui.panel(root, x, y, W, H, 'gold'); ui.text(root, x + W / 2, y + 9, 'PAUSED', { color: 'Y', ox: 0.5 });
@@ -227,8 +250,7 @@ export function pausePanel(g: GameScene, root: Box, o: { resume: () => void; bui
   const draw = () => {
     body.removeAll(true); const bx = x + 12, w = W - 24, hw = w / 2 - 2; let yy = y + 32;
     ui.button(body, { id: 'resume', x: bx, y: yy, w, h: 28, label: 'RESUME', style: 'green', key: ['ESCAPE', 'P', 'SPACE'], onClick: o.resume }); yy += 31;
-    ui.button(body, { id: 'sfx', x: bx, y: yy, w: hw, h: 26, icon: set.sfx ? 'i_ui_sound' : 'i_ui_mute', label: 'SOUND', key: 'M', style: set.sfx ? 'blue' : 'dark', color: set.sfx ? '7' : '4', onClick: () => { g.toggleSfx(); draw(); } });
-    ui.button(body, { id: 'music', x: bx + hw + 4, y: yy, w: hw, h: 26, icon: 'i_ui_music', label: set.music ? 'ON' : 'OFF', key: 'N', style: set.music ? 'blue' : 'dark', color: set.music ? '7' : '4', onClick: () => { g.toggleMusic(); draw(); } }); yy += 29;
+    volumeRows(ui, body, bx, yy, w, set, () => g.audioChanged()); yy += 2 * VOL_ROW + 1;
     ui.button(body, { id: 'build', x: bx, y: yy, w: hw, h: 26, label: 'BUILD', style: 'purple', key: 'B', onClick: o.build }); ui.button(body, { id: 'help', x: bx + hw + 4, y: yy, w: hw, h: 26, label: 'HELP', style: 'purple', key: 'H', onClick: o.help }); yy += 29;
     ui.button(body, { id: 'title', x: bx, y: yy, w, h: 26, label: 'SAVE AND QUIT', style: 'blue', onClick: o.title }); yy += 29;
     ui.button(body, { id: 'abandon', x: bx, y: yy, w, h: 24, label: sure ? 'TAP AGAIN TO END RUN' : 'ABANDON RUN', style: sure ? 'red' : 'grey', color: '6', onClick: () => { if (sure) o.abandon(); else { sure = true; draw(); } } });

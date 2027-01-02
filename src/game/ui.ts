@@ -52,6 +52,19 @@ export class UI {
     const r = this.rect(p, 0, 0, w, h, '0', Math.max(alpha, 0.001)).setInteractive(); if (onTap) r.on('pointerup', onTap); return r;
   }
 
+  /** Ten-step slider. Tap or drag anywhere on it. */
+  slider(p: Box, o: { id: string; x: number; y: number; w: number; h: number; value: number; max: number; color?: string; onChange: (v: number) => void }): (v: number, dim: boolean) => void {
+    const box = this.box(p, o.x, o.y), cell = Math.floor((o.w - 6) / o.max), pad = Math.floor((o.w - cell * o.max) / 2); this.panel(box, 0, 0, o.w, o.h, 'dark');
+    const bars = Array.from({ length: o.max }, (_, i) => { const h = 4 + Math.round(((o.h - 12) * (i + 1)) / o.max); return this.rect(box, pad + i * cell, o.h - 4 - h, cell - 2, h, '2'); });
+    let cur = o.value; const draw = (v: number, dim: boolean) => { cur = v; bars.forEach((b, i) => b.setTint(col(i >= v ? '2' : dim ? '4' : o.color ?? 'V'))); };
+    const zone = this.s.add.zone(0, 0, o.w, o.h).setOrigin(0).setInteractive({ useHandCursor: true, draggable: true }); box.add(zone);
+    // The outer edge of the track counts as zero and as full, so both ends are easy to hit.
+    const at = (q: Phaser.Input.Pointer) => { const v = Phaser.Math.Clamp(Math.ceil((q.worldX - zone.getWorldTransformMatrix().tx - pad) / cell), 0, o.max); if (v !== cur) { cur = v; o.onChange(v); } };
+    zone.on('pointerdown', at); zone.on('drag', at);
+    this.buttons.push({ id: o.id, box, o: { id: o.id, x: o.x, y: o.y, w: o.w, h: o.h, onClick: () => {} }, layer: this.layerOf(box), enabled: true, trigger: () => {} });
+    return draw;
+  }
+
   button(p: Box, o: ButtonOpts): Button {
     const enabled = o.enabled !== false, style = enabled ? o.style ?? 'blue' : 'grey', box = this.box(p, Math.round(o.x), Math.round(o.y));
     const w = Math.round(o.w), h = Math.round(o.h), bg = this.img(box, 0, 0, panelTex(this.s, w, h, style)), face = this.box(box);

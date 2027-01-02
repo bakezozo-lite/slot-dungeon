@@ -27,7 +27,8 @@ Coins only come from playing. There is nothing to buy.
 | Space | Main button (spin, take, go) |
 | R / E | Re-spin / edit reels |
 | A / F | Auto abilities / 1x-2x speed |
-| B / P / M | Build / pause / mute (in the pause menu and title) |
+| B / P | Build / pause |
+| M / N | Mute sound / music (in the pause menu). M on the title opens sound settings with volume sliders |
 
 Add `?seed=anything` to the address to replay the same dungeon and spins.
 

@@ -1,7 +1,13 @@
 /** All sound is synthesised here with WebAudio. No files. */
 type Wave = OscillatorType;
 let ctx: AudioContext | null = null, master: GainNode, sfxBus: GainNode, musicBus: GainNode, noiseBuf: AudioBuffer;
-const on = { sfx: true, music: true };
+/** Volumes run 0-10. The top of each scale is the bus gain at 10; 8 is the default mix. */
+export interface AudioSettings { sfx: boolean; music: boolean; sfxVol: number; musicVol: number }
+export const VOL_MAX = 10;
+const TOP = { sfx: 1.4, music: 0.45 };
+let on: AudioSettings = { sfx: true, music: true, sfxVol: 8, musicVol: 8 };
+/** Loudness is heard logarithmically, so the steps are curved to sound even. */
+const gain = (v: number, top: number): number => top * (Math.min(VOL_MAX, Math.max(0, v)) / VOL_MAX) ** 1.5;
 
 export function initAudio(): void {
   if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
@@ -15,13 +21,13 @@ function wire(c: BaseAudioContext): void {
   noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
   const d = noiseBuf.getChannelData(0); let seed = 1;
   for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 2147483647) * 2 - 1; }
-  setAudio(on.sfx, on.music);
+  setAudio(on);
 }
 /** Silence everything while the page is in the background. */
 export function audioVisible(v: boolean): void { if (ctx) void (v ? ctx.resume() : ctx.suspend()); }
-export function setAudio(sfx: boolean, music: boolean): void {
-  on.sfx = sfx; on.music = music;
-  if (sfxBus) { sfxBus.gain.value = sfx ? 1 : 0; musicBus.gain.value = music ? 0.32 : 0; }
+export function setAudio(s: AudioSettings): void {
+  on = { sfx: s.sfx, music: s.music, sfxVol: s.sfxVol, musicVol: s.musicVol };
+  if (sfxBus) { sfxBus.gain.value = on.sfx ? gain(on.sfxVol, TOP.sfx) : 0; musicBus.gain.value = on.music ? gain(on.musicVol, TOP.music) : 0; }
 }
 
 function tone(f: number, dur: number, o: { type?: Wave; to?: number; vol?: number; at?: number; attack?: number; bus?: GainNode } = {}): void {
@@ -142,7 +148,7 @@ function schedule(): void {
 /** Render one effect offline. Used by the browser test to prove each sound has a real, unclipped signal. */
 export async function renderSfx(name: Sfx): Promise<{ peak: number; rms: number }> {
   const real = ctx, keep = [master, sfxBus, musicBus, noiseBuf] as const, off = new OfflineAudioContext(1, 44100 * 2, 44100);
-  ctx = off as unknown as AudioContext; wire(off); sfxBus.gain.value = 1; FX[name]();
+  ctx = off as unknown as AudioContext; wire(off); sfxBus.gain.value = TOP.sfx; FX[name](); // Worst case: full volume.
   ctx = real; [master, sfxBus, musicBus, noiseBuf] = keep;
   const d = (await off.startRendering()).getChannelData(0); let peak = 0, sum = 0;
   for (const x of d) { peak = Math.max(peak, Math.abs(x)); sum += x * x; }
