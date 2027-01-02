@@ -20,7 +20,8 @@ First human run: a win on the first try as Knight, 48 enemies, 35 spins, 6 jackp
 3. More variety per area (a second boss, more events), once the feel is right.
 
 ## Balance (npm run sim 400)
-Win rate of simulated players: ignores reel shaping 18%, random choices 9%, focused builds 54-78%.
+Raised after the first human run was a win: normal enemies hit harder, areas 2 and 3 more so, and less healing between fights. Health was mostly left alone to keep fights short.
+Win rate of simulated players: ignores reel shaping 7%, random choices 4%, focused builds 36-68% (was 19%, 9%, 52-78%). From 200 runs each.
 Estimated run length 16-20 minutes at 1x: fight time plus assumed thinking time. A test bot that clicks instantly won a full run in about 7 minutes, so the 15-20 minute target is unproven until a person plays.
 
 ## Decisions
