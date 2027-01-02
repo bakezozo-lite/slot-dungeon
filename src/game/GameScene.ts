@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { AREAS, BANDIT_SPINS } from '../data/enemies';
+import { EVENT, SHOP_HAILS } from '../data/events';
 import { ABILITIES } from '../data/items';
 import { Combat, STEP } from '../core/combat';
 import { bankRun, unlockedIds, type Meta } from '../core/meta';
@@ -15,7 +16,7 @@ import { UI, type Box, type Button } from './ui';
 import { World } from './world';
 
 const WALK_TIME = 1.7;
-interface AbilityView { btn: Button; shade: Phaser.GameObjects.Image; num: Phaser.GameObjects.BitmapText; frame: Phaser.GameObjects.Image; w: number; h: number; was: boolean }
+interface AbilityView { btn: Button; icon: Phaser.GameObjects.Image; shade: Phaser.GameObjects.Image; num: Phaser.GameObjects.BitmapText; frame: Phaser.GameObjects.Image; w: number; h: number; was: boolean }
 
 export class GameScene extends Phaser.Scene {
   ui!: UI; run!: Run; meta!: Meta; world!: World;
@@ -28,9 +29,10 @@ export class GameScene extends Phaser.Scene {
   private coinTxt!: Phaser.GameObjects.BitmapText; private coinShown = 0;
   private boss: { bar: Phaser.GameObjects.Image; w: number; box: Box } | null = null;
   private abil: AbilityView[] = [];
+  /** Walking up to an event or shop: 0 = no, otherwise on the way or greeting. */ private meet: 'off' | 'walk' | 'greet' = 'off';
 
   constructor() { super('game'); }
-  init(d: { run: Run }): void { this.run = d.run; this.meta = loadMeta(); this.combat = null; this.editing = false; this.bank = null; this.paused = false; this.modal = null; this.panel = null; this.panelBox = null; this.toast = null; this.boss = null; this.acc = this.walkT = this.endT = 0; }
+  init(d: { run: Run }): void { this.run = d.run; this.meta = loadMeta(); this.combat = null; this.editing = false; this.bank = null; this.paused = false; this.modal = null; this.panel = null; this.panelBox = null; this.toast = null; this.boss = null; this.acc = this.walkT = this.endT = 0; this.meet = 'off'; }
   create(): void {
     this.ui = new UI(this); this.input.on('pointerdown', initAudio); this.input.keyboard?.on('keydown', initAudio);
     setAudio(this.meta.settings.sfx, this.meta.settings.music); this.coinShown = this.run.coins;
@@ -61,6 +63,7 @@ export class GameScene extends Phaser.Scene {
     this.tweens.killAll(); [...this.children.list].forEach((o) => o.destroy()); this.panelBox = this.modal = this.toast = null; this.panel = null; this.boss = null;
     this.layout();
     if (this.combat) { this.world.startFight(); const c = this.combat; c.alive.forEach((e) => this.world.play({ t: 'spawn', uid: e.uid }, c)); this.bossBar(); }
+    this.meet = 'off'; const enc = this.encounterId(); if (enc) this.world.setEncounter(enc, false, !!this.run.event?.done);
     this.world.moving = this.run.phase === 'walk'; this.controls(); if (this.run.phase !== 'walk' && this.run.phase !== 'fight') this.refresh();
     if (this.paused) { this.paused = false; this.pause(); }
   }
@@ -91,15 +94,15 @@ export class GameScene extends Phaser.Scene {
   /** Ability bar, auto and speed. Rebuilt whenever abilities may have changed. */
   private controls(): void {
     const { ui, ctl, W, H, run, meta, portrait } = this; ctl.removeAll(true); this.abil = [];
-    if (run.phase !== 'walk' && run.phase !== 'fight') return;
+    if (run.phase !== 'walk' && run.phase !== 'fight' && this.meet === 'off') return;
     const n = 3, bw = portrait ? Math.floor((W - 24) / 3) : 54, bh = portrait ? 54 : 48, y0 = portrait ? this.world.h + 8 : H - bh - 5, x0 = portrait ? 6 : W - n * (bw + 5) - 2;
     for (let i = 0; i < n; i++) {
       const a = run.abilities[i], x = x0 + i * (bw + (portrait ? 6 : 5));
       if (!a) { ui.panel(ctl, x, y0, bw, bh, 'dark').setAlpha(0.6); ui.text(ctl, x + bw / 2, y0 + bh / 2 - 4, 'EMPTY', { color: '2', ox: 0.5 }); continue; }
       const btn = ui.button(ctl, { id: `ability${i}`, x, y: y0, w: bw, h: bh, style: 'purple', key: String(i + 1), instant: true, sound: null, onClick: () => this.cast(i) });
-      ui.img(btn.box, bw / 2, 6, `i_${a.id}`, 0.5).setScale(portrait ? 1 : 1); ui.text(btn.box, bw / 2, bh - 24, ABILITIES[a.id].name.split(' ')[portrait && bw > 70 ? 0 : 0], { ox: 0.5 }); ui.text(btn.box, bw / 2, bh - 14, `LV ${a.lvl}`, { color: 'q', ox: 0.5 });
+      const icon = ui.img(btn.box, bw / 2, 6, `i_${a.id}`, 0.5); ui.text(btn.box, bw / 2, bh - 24, ABILITIES[a.id].name.split(' ')[portrait && bw > 70 ? 0 : 0], { ox: 0.5 }); ui.text(btn.box, bw / 2, bh - 14, `LV ${a.lvl}`, { color: 'q', ox: 0.5 });
       const shade = ui.rect(btn.box, 1, 1, bw - 2, 0, '0', 0.68), num = ui.text(btn.box, bw / 2, 9, '', { outline: true, size: 2 }), frame = ui.panel(btn.box, -1, -1, bw + 2, bh + 2, 'card').setVisible(false); frame.destroy();
-      this.abil.push({ btn, shade, num, frame, w: bw, h: bh, was: false });
+      this.abil.push({ btn, icon, shade, num, frame, w: bw, h: bh, was: false });
     }
     const set = meta.settings, y1 = portrait ? y0 + bh + 5 : H - 30, ow = portrait ? Math.floor((W - 24) / 3) : 46, ox = portrait ? 6 : 4, st = ow + (portrait ? 6 : 4);
     ui.button(ctl, { id: 'auto', x: ox, y: y1, w: ow, h: 25, label: 'AUTO', style: set.auto ? 'yellow' : 'grey', key: 'A', onClick: () => { set.auto = !set.auto; if (this.combat) this.combat.auto = set.auto; saveMeta(meta); this.controls(); } });
@@ -121,19 +124,22 @@ export class GameScene extends Phaser.Scene {
   /** Call after any change to the run: saves and refreshes the HUD. */
   changed(): void { if (this.run.phase !== 'fight') saveRun(this.run); this.updateHud(0); }
 
+  private encounterId(): string | null { const { run } = this; return run.phase === 'shop' ? 'shop' : run.phase === 'event' ? run.event!.id : null; }
   private enter(first = false): void {
-    const { run } = this; this.closePanel(); this.endT = 0;
+    const { run } = this; this.closePanel(); this.endT = 0; this.meet = 'off';
     if (run.phase !== 'fight' || first || !this.combat) saveRun(run);
     this.drawHud();
     const boss = run.phase === 'fight' && R.nodeKind(run) === 'boss'; music(boss ? 'boss' : run.phase === 'dead' || run.phase === 'won' ? 'title' : AREAS[run.area].id);
     this.world.moving = run.phase === 'walk';
-    if (run.phase === 'walk') this.walkT = WALK_TIME;
+    // Events and shops are met on the road: pick them at once, then walk up to them.
+    if (run.phase === 'walk') this.walkT = ['event', 'shop'].includes(R.nodeKind(run)) ? 0.1 : WALK_TIME;
+    const enc = this.encounterId(); if (enc) { this.world.setEncounter(enc, !first, !!run.event?.done); if (!first) { this.meet = 'walk'; this.world.moving = true; } }
     if (run.phase === 'fight') {
       this.world.startFight(); this.combat = new Combat(run); this.combat.auto = this.meta.settings.auto; this.acc = 0; this.flush(); this.bossBar();
       if (boss) { this.banner(this.combat.enemies[0].def.name, true); sfx('warn'); } else this.hint('fight', 'You attack on your own. Tap your ability when it is ready.');
     } else this.combat = null;
     this.controls();
-    if (run.phase === 'dead' || run.phase === 'won') this.finishRun(); else if (run.phase !== 'walk' && run.phase !== 'fight') this.refresh(true);
+    if (run.phase === 'dead' || run.phase === 'won') this.finishRun(); else if (run.phase !== 'walk' && run.phase !== 'fight' && this.meet === 'off') this.refresh(true);
   }
   private closePanel(): void { this.panelBox?.destroy(); this.panelBox = null; this.panel = null; this.editing = false; }
 
@@ -157,7 +163,7 @@ export class GameScene extends Phaser.Scene {
   }
   private finishRun(): void {
     if (!this.bank) { this.bank = bankRun(this.meta, this.run); saveMeta(this.meta); saveRun(null); if (this.run.phase === 'won') { sfx('win'); } }
-    this.panelBox = this.ui.box(); this.panelBox.setDepth(10).setData('layer', 1); P.endPanel(this, this.panelBox, this.bank);
+    this.hud.setVisible(false); this.panelBox = this.ui.box(); this.panelBox.setDepth(10).setData('layer', 1); P.endPanel(this, this.panelBox, this.bank);
     if (this.run.phase === 'won') this.world.burst(this.world.heroPos.x, 40, 60, 'yYosVHq', { v: 200, life: 1.6, g: 120 });
   }
   newRun(): void { this.scene.restart({ run: R.newRun((Math.random() * 2 ** 32) >>> 0, this.meta.loadout, unlockedIds(this.meta)) }); }
@@ -204,19 +210,23 @@ export class GameScene extends Phaser.Scene {
     const { run, meta, combat: c } = this, sp = meta.settings.speed;
     if (run.phase === 'walk' && (this.walkT -= dt * sp) <= 0) { R.arrive(run); this.enter(); return; }
     if (c && !c.done && this.world.fightReady() && this.world.freeze <= 0) { this.acc += dt * sp; while (this.acc >= STEP && !c.done) { this.acc -= STEP; c.step(); this.flush(); if (this.world.freeze > 0) { this.acc = 0; break; } } }
-    this.world.update(dt, c);
+    this.world.update(dt, c); run.tally.real = (run.tally.real ?? 0) + dt;
+    if (this.meet === 'walk' && this.world.reached) {
+      this.meet = 'greet'; this.endT = 0.7; this.world.stopAtEncounter(); this.world.encounterPlay('greet', 'idle'); sfx(run.phase === 'shop' ? 'coin' : 'nudge');
+      const line = run.phase === 'shop' ? SHOP_HAILS[run.area % SHOP_HAILS.length] : EVENT[run.event!.id].hail; if (line) { this.world.say(line); this.endT = 1.2; }
+    } else if (this.meet === 'greet' && (this.endT -= dt * sp) <= 0) { this.meet = 'off'; this.controls(); this.refresh(true); }
     if (c?.done && (this.endT -= dt * sp) <= 0) {
       if (c.done === 'win') R.fightWon(run); else run.phase = 'dead';
       const hold = run.phase; this.combat = null; void hold; this.enter(); return;
     }
     this.abil.forEach((v, i) => {
       const a = run.abilities[i]; if (!a) return; const cd = c ? c.cds[i] ?? 0 : 0, tot = cooldown(a.id, run.stats), ready = !!c && c.ready(i);
-      v.shade.setDisplaySize(v.w - 2, Math.ceil(((v.h - 4) * Math.min(cd, tot)) / tot)); v.num.setText(cd > 0 ? String(Math.ceil(cd)) : ''); v.num.x = Math.round(v.w / 2 - v.num.width / 2);
+      v.shade.setDisplaySize(v.w - 2, Math.ceil(((v.h - 4) * Math.min(cd, tot)) / tot)); v.icon.setAlpha(cd > 0 ? 0.25 : 1); v.num.setText(cd > 0 ? String(Math.ceil(cd)) : ''); v.num.x = Math.round(v.w / 2 - v.num.width / 2);
       v.btn.box.y = v.btn.o.y + (ready ? -Math.round(Math.abs(Math.sin(this.time.now / 220)) * 2) : 0); v.btn.box.setAlpha(c && !ready && cd <= 0 ? 0.75 : 1); v.was = ready;
     });
     this.panel?.update?.(dt); this.updateHud(dt);
   }
 
   /** Read-only snapshot for the browser test. */
-  snapshot(): object { const { run, combat: c } = this; return { phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, time: c?.time ?? 0, party: this.panel instanceof SlotPanel && this.panel.party, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
+  snapshot(): object { const { run, combat: c } = this; return { meet: this.meet, encounter: this.encounterId(), phase: run.phase, area: run.area, node: run.node, hp: run.hp, coins: run.coins, rewards: run.rewards.length, picks: run.picks.length, slot: run.slot?.result, paused: this.paused, enemies: c?.alive.length ?? 0, time: c?.time ?? 0, party: this.panel instanceof SlotPanel && this.panel.party, windup: c?.alive.some((e) => e.impact?.heavy) ?? false }; }
 }

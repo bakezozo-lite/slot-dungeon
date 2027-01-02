@@ -21,8 +21,21 @@ async function check(name, opts, fn) {
   await ctx.close();
 }
 const desk = { viewport: { width: 1280, height: 720 } }, phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 };
+const wide = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3 }, tiny = { viewport: { width: 800, height: 450 } };
+const ENC = ['fountain', 'chest', 'smith', 'gambler', 'altar', 'tinker', 'library', 'token'];
+const meetAll = (label, size, ids, area) => check(`encounters are walked up to (${label})`, size, async (t) => {
+  await t.click('newrun');
+  for (const id of ids) {
+    const shop = id === 'shop'; await t.run({ area, node: shop ? 5 : 2, phase: 'walk', hp: 50, coins: 90, event: null, shop: null, rewards: [], picks: [], seenEvents: ENC.filter((x) => x !== id) });
+    await t.until(() => window.__sd.state()?.meet === 'walk', 8000); await t.page.waitForTimeout(150); const a = await t.state(), b = await t.ids(); t.ok(a.phase === (shop ? 'shop' : 'event') && a.encounter === id && !b.includes('leave') && !b.includes('option1'), `${id}: panel opened before the meeting`);
+    await t.until(() => window.__sd.state().meet === 'greet', 6000); await t.page.waitForTimeout(350); await t.shot(`enc-${label}-${id}-1`);
+    await t.until(() => window.__sd.state().meet === 'off', 4000); await t.page.waitForTimeout(250); await t.shot(`enc-${label}-${id}-2`);
+    if (!shop) { await t.click('option1'); await t.page.waitForTimeout(150); await t.shot(`enc-${label}-${id}-3`); }
+  }
+});
 const strong = { stats: { atk: 400, maxHp: 900 }, hp: 900 };
 await Promise.all([
+  meetAll('desk', desk, ['shop', 'fountain', 'chest', 'smith', 'gambler'], 0), meetAll('phone', phone, ['shop', 'altar', 'tinker', 'library', 'token'], 1), meetAll('wide', wide, ['shop', 'altar', 'library'], 2), meetAll('tiny', tiny, ['shop', 'chest', 'token', 'altar'], 0),
   check('reload in a slot stop resumes the same result', desk, async (t) => {
     await t.click('newrun'); await t.run(strong); await t.until(() => window.__sd.state()?.phase === 'slot'); await t.page.waitForTimeout(500);
     await t.click('spin'); const stops = () => t.page.evaluate(() => JSON.parse(localStorage['slotdungeon.run']).slot.stops.join()); const a = await stops(), s = await t.state();

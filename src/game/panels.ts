@@ -2,7 +2,7 @@ import { BALANCE as B } from '../data/balance';
 import { AREAS } from '../data/enemies';
 import { EVENT } from '../data/events';
 import { ABILITIES, ITEM, RELIC } from '../data/items';
-import { LOADOUTS, SYMBOLS } from '../data/symbols';
+import { SYMBOLS } from '../data/symbols';
 import { UNLOCKS } from '../data/unlocks';
 import { odds } from '../core/reels';
 import * as R from '../core/run';
@@ -126,37 +126,45 @@ export function stripPanel(g: GameScene, root: Box, free: PickKind | null): Pane
 }
 
 export function eventPanel(g: GameScene, root: Box, r: Rect): Panel {
-  const { ui, run } = g, e = EVENT[run.event!.id], done = run.event!.done, W = Math.min(r.w - 8, 300), H = Math.min(r.h - 6, 180), x = Math.floor(r.x + (r.w - W) / 2), y = Math.floor(r.y + (r.h - H) / 2), cx = x + W / 2;
-  backdrop(g, root, r); ui.panel(root, x, y, W, H, 'gold');
+  const { ui, run } = g, e = EVENT[run.event!.id], done = run.event!.done;
+  // In landscape the panel sits beside the encounter, never on top of it.
+  const left = g.portrait ? r.x : g.world.heroX + g.world.encounterGap(e.id) + 28, W = Math.min(r.x + r.w - left - 6, 300), H = Math.min(r.h - 6, done ? 96 : 156), x = Math.floor(left + (r.x + r.w - left - W) / 2), y = Math.floor(r.y + (r.h - H) / 2), cx = x + W / 2;
+  if (g.portrait) backdrop(g, root, r); else ui.blocker(root, g.W, g.H, 0.2);
+  ui.panel(root, x, y, W, H, 'gold');
   ui.text(root, cx, y + 11, e.name.toUpperCase(), { color: 'Y', ox: 0.5 });
-  ui.img(root, cx, y + 23, `i_${e.icon}`, 0.5).setScale(2);
-  ui.text(root, cx, y + 60, done ?? e.text, { ox: 0.5, align: 1, width: W - 24, color: done ? 'H' : '6' });
+  ui.text(root, cx, y + 30, done ?? e.text, { ox: 0.5, align: 1, width: W - 24, color: done ? 'H' : '6' });
   if (done) { ui.button(root, { id: 'leave', x: cx - 55, y: y + H - 38, w: 110, h: 28, label: 'ONWARD', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.leave() }); return {}; }
   const h = 40, y0 = y + H - 10 - e.options.length * (h + 4);
   e.options.forEach((o, i) => {
     const ok = run.coins >= (o.coins ?? 0);
-    ui.button(root, { id: `option${i}`, x: x + 10, y: y0 + i * (h + 4), w: W - 20, h, label: o.label, sub: o.desc, style: i ? 'purple' : 'blue', key: String(i + 1), enabled: ok, onClick: () => { const before = run.coins; R.chooseEvent(run, i); sfx(run.coins > before ? 'coin' : 'reward'); g.changed(); g.refresh(); } });
+    ui.button(root, { id: `option${i}`, x: x + 8, y: y0 + i * (h + 4), w: W - 16, h, label: o.label, sub: o.desc, style: i ? 'purple' : 'blue', key: String(i + 1), enabled: ok, onClick: () => { const before = run.coins; R.chooseEvent(run, i); sfx(run.coins > before ? 'coin' : 'reward'); g.world.encounterUsed(e.options[i].still); g.changed(); g.refresh(); } });
   });
   return {};
 }
 
 export function shopPanel(g: GameScene, root: Box): Panel {
-  const { ui, run } = g; ui.blocker(root, g.W, g.H, 0.72);
-  const slots = run.shop!.slots, cols = g.portrait ? 2 : 4, W = Math.min(g.W - 6, g.portrait ? 300 : 460), cells = slots.length + 2, rows = Math.ceil(cells / cols), H = Math.min(g.H - 30, 30 + rows * (g.portrait ? 74 : 72) + 32);
-  const x = Math.floor((g.W - W) / 2), y = Math.floor(27 + (g.H - 29 - H) / 2), cw = Math.floor((W - 12) / cols) - 3, ch = Math.floor((H - 22 - 32) / rows) - 3;
+  const { ui, run } = g; ui.blocker(root, g.W, g.H, g.portrait ? 0.2 : 0.6);
+  const slots = run.shop!.slots, cols = g.portrait ? 2 : 4, stall = g.portrait ? 0 : 50, W = Math.min(g.W - 6, g.portrait ? 300 : 510), cells = slots.length + 2, rows = Math.ceil(cells / cols), H = Math.min(g.H - 30, 30 + rows * (g.portrait ? 65 : 72) + 30);
+  const x = Math.floor((g.W - W) / 2), y = g.portrait ? g.H - H - 3 : Math.floor(27 + (g.H - 29 - H) / 2), cw = Math.floor((W - 12 - stall) / cols) - 3, ch = Math.floor((H - 22 - 30) / rows) - 3;
   ui.panel(root, x, y, W, H, 'gold'); ui.text(root, x + W / 2, y + 9, 'WANDERING SHOP', { color: 'Y', ox: 0.5 });
+  // The trader minds the stall inside the panel, because in landscape the panel covers the road.
+  let keeper: Phaser.GameObjects.Sprite | null = null;
+  if (stall) {
+    const sh = H - 52; ui.panel(root, x + 7, y + 20, stall - 3, sh - 3, 'dark'); ui.img(root, x + 8, y + 21, 'e_shop').setFrame('awning').setDisplayOrigin(0, 0); ui.rect(root, x + 10, y + 20 + sh - 9, stall - 9, 3, 'c');
+    keeper = ui.s.add.sprite(x + 14, y + 20 + sh - 7, 'e_shop', 0).setDisplayOrigin(0, 78).setCrop(0, 0, 32, 80); root.add(keeper); keeper.play('e_shop_greet').chain('e_shop_idle');
+  }
   let replacing = -1; const body = ui.box(root);
   function buy(i: number, slot = -1): void {
     const s = slots[i]; if (slot < 0 && s.option && !s.sold && run.coins >= s.price && R.needsReplace(run, s.option)) { replacing = i; draw(); return; }
-    if (!R.buy(run, i, slot)) { sfx('deny'); return; } sfx('coin'); sfx('gild'); g.changed(); replacing = -1; draw();
+    if (!R.buy(run, i, slot)) { sfx('deny'); return; } sfx('coin'); sfx('gild'); keeper?.play('e_shop_greet').chain('e_shop_idle'); g.world.encounterPlay('greet', 'idle'); g.changed(); replacing = -1; draw();
   }
   function cell(k: number, id: string, icon: string, name: string, desc: string, price: number, ok: boolean, sold: boolean, fn: () => void): void {
-    const cx = x + 7 + (k % cols) * (cw + 3), cy = y + 20 + Math.floor(k / cols) * (ch + 3), c = ui.box(body, cx, cy), bg = ui.panel(c, 0, 0, cw, ch, sold ? 'dark' : 'card');
+    const cx = x + 7 + stall + (k % cols) * (cw + 3), cy = y + 20 + Math.floor(k / cols) * (ch + 3), c = ui.box(body, cx, cy), bg = ui.panel(c, 0, 0, cw, ch, sold ? 'dark' : 'card');
     const big = icon.startsWith('s_');
     ui.img(c, 5, big ? 3 : 6, icon).setAlpha(sold ? 0.3 : 1); ui.text(c, big ? 31 : 24, 6, name, { color: sold ? '3' : 'Y', width: cw - 34 });
     if (sold) { ui.text(c, cw / 2, ch / 2 + 4, 'SOLD', { color: '3', ox: 0.5 }); return; }
     ui.text(c, 6, 27, desc, { width: cw - 10, color: '6' });
-    ui.img(c, 6, ch - 13, 'coin'); ui.text(c, 14, ch - 13, String(price), { color: ok ? 'Y' : 's' });
+    const pt = ui.text(c, cw - 6, ch - 13, String(price), { color: ok ? 'Y' : 's', ox: 1 }); ui.img(c, pt.x - 9, ch - 13, 'coin');
     bg.setInteractive({ useHandCursor: true }).on('pointerup', fn);
     ui.buttons.push({ id, box: c, o: { id, x: cx, y: cy, w: cw, h: ch, key: String(k + 1), onClick: fn }, layer: ui.layerOf(c), enabled: ok, trigger: fn });
   }
@@ -173,7 +181,7 @@ export function shopPanel(g: GameScene, root: Box): Panel {
       cell(i, `buy${i}`, s.option ? iconOf(s.option) : s.symbol ? `s_${s.symbol}` : 'i_stew', d?.name ?? (s.symbol ? SYMBOLS[s.symbol].name : 'Hot Meal'), desc, s.price, ok, s.sold, () => buy(i));
     });
     (['remove', 'gild'] as const).forEach((k, j) => { const p = R.servicePrice(run, k), ok = run.coins >= p && R.canEditStrip(run, k); cell(slots.length + j, `svc_${k}`, k === 'gild' ? 'i_anvil' : 'i_ui_remove', k === 'gild' ? 'Gild' : 'Remove', k === 'gild' ? 'Turn a symbol gold' : 'Take a symbol off', p, ok, false, () => { if (R.buyService(run, k)) { g.changed(); g.refresh(); } else sfx('deny'); }); });
-    ui.button(body, { id: 'leave', x: x + W / 2 - 50, y: y + H - 30, w: 100, h: 25, label: 'LEAVE', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.leave() });
+    ui.button(body, { id: 'leave', x: x + W / 2 - 50, y: y + H - 29, w: 100, h: 25, label: 'LEAVE', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.leave() });
   }
   draw();
   return {};
@@ -249,14 +257,14 @@ export function endPanel(g: GameScene, root: Box, bank: { chips: number; unlocks
   ui.blocker(root, g.W, g.H, 0.6); ui.panel(root, x, y, W, H, 'gold');
   ui.text(root, cx, y + 11, won ? 'VICTORY!' : 'YOU DIED', { size: 2, color: won ? 'Y' : 's', outline: true, ox: 0.5 });
   ui.text(root, cx, y + 32, won ? 'The house loses. The vault is yours.' : `Fell in the ${AREAS[run.area].name}, stop ${run.node + 1}`, { color: '6', ox: 0.5 });
-  const rows: [string, string][] = [['Enemies', `${t.kills}`], ['Spins', `${t.spins}`], ['Jackpots', `${t.triples}`], ['Coins', `${t.coins}`], ['Best hit', `${t.bestHit}`], ['Loadout', LOADOUTS.find((l) => l.id === run.loadout)!.name]];
-  rows.forEach(([a, b], i) => { const cw = (W - 28) / 2, xx = x + 12 + (i % 2) * (cw + 4), yy = y + 48 + Math.floor(i / 2) * 13; ui.text(root, xx, yy, a, { color: '4' }); ui.text(root, xx + cw, yy, b, { ox: 1 }); });
+  const rows: [string, string][] = [['Enemies', `${t.kills}`], ['Spins', `${t.spins}`], ['Jackpots', `${t.triples}`], ['Coins', `${t.coins}`], ['Best hit', `${t.bestHit}`], ['Time', `${Math.floor((t.real ?? t.seconds) / 60)}:${String(Math.floor((t.real ?? t.seconds) % 60)).padStart(2, '0')}`]];
+  rows.forEach(([a, b], i) => { const cw = (W - 24 - 24) / 2, xx = x + 12 + (i % 2) * (cw + 24), yy = y + 48 + Math.floor(i / 2) * 13; ui.text(root, xx, yy, a, { color: '4' }); ui.text(root, xx + cw, yy, b, { ox: 1 }); });
   // Unlock track.
-  const next = UNLOCKS.find((u) => meta.chips < u.chips), prev = [...UNLOCKS].reverse().find((u) => meta.chips >= u.chips)?.chips ?? 0, yb = y + 94;
+  const next = UNLOCKS.find((u) => meta.chips < u.chips), yb = y + 94;
   ui.text(root, x + 12, yb, `+${bank.chips} chips`, { color: 'Y' }); ui.text(root, x + W - 12, yb, next ? `${meta.chips}/${next.chips}` : 'All unlocked', { ox: 1, color: '6' });
-  ui.rect(root, x + 12, yb + 12, W - 24, 6, '0'); const k = next ? (meta.chips - prev) / (next.chips - prev) : 1, bar = ui.rect(root, x + 13, yb + 13, 1, 4, 'y'); ui.s.tweens.add({ targets: bar, displayWidth: Math.max(1, (W - 26) * Math.max(0, k)), duration: 900, delay: 300, ease: 'Cubic.out' });
+  ui.rect(root, x + 12, yb + 12, W - 24, 6, '0'); const k = next ? meta.chips / next.chips : 1, bar = ui.rect(root, x + 13, yb + 13, 1, 4, 'y'); ui.s.tweens.add({ targets: bar, displayWidth: Math.max(1, (W - 26) * Math.max(0, k)), duration: 900, delay: 300, ease: 'Cubic.out' });
   const got = UNLOCKS.filter((u) => bank.unlocks.includes(u.id));
-  if (got.length) { let yy = yb + 24; got.slice(0, 3).forEach((u) => { ui.text(root, cx, yy, `UNLOCKED: ${u.name}`, { color: 'H', ox: 0.5 }); yy += 11; }); ui.s.time.delayedCall(900, () => sfx('unlock')); } else if (next) ui.text(root, cx, yb + 25, `Next: ${next.name}. ${next.desc}`, { color: '5', ox: 0.5, width: W - 16, align: 1 });
+  if (got.length) { got.slice(0, 4).forEach((u, i) => { const a = ui.text(root, x + 12, yb + 23 + i * 12, u.name, { color: 'H' }); ui.text(root, Math.max(a.x + a.width + 6, x + 88), a.y, u.desc, { color: '5' }); }); ui.s.time.delayedCall(900, () => sfx('unlock')); } else if (next) ui.text(root, cx, yb + 25, `Next: ${next.name}. ${next.desc}`, { color: '5', ox: 0.5, width: W - 16, align: 1 });
   const bw = Math.floor((W - 30) / 2);
   ui.button(root, { id: 'again', x: x + 12, y: y + H - 40, w: bw, h: 30, label: 'NEW RUN', style: 'green', key: ['SPACE', 'ENTER'], onClick: () => g.newRun() });
   ui.button(root, { id: 'toTitle', x: x + 18 + bw, y: y + H - 40, w: bw, h: 30, label: 'TITLE', style: 'purple', key: 'ESCAPE', onClick: () => g.toTitle() });

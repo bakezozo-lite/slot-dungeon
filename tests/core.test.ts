@@ -8,6 +8,7 @@ import { playRun } from '../src/core/bot';
 import { Combat } from '../src/core/combat';
 import { bankRun, chipsFor, newMeta, unlockedIds } from '../src/core/meta';
 import { evaluate, odds } from '../src/core/reels';
+import { ENC_ORDER, encFrame, ENCOUNTERS } from '../src/art/encounters';
 import { Rng } from '../src/core/rng';
 import * as R from '../src/core/run';
 import type { Run, StripSym, SymbolId } from '../src/core/types';
@@ -201,5 +202,14 @@ describe('whole runs', () => {
     const n = 150, win = (k: 'passive' | 'random' | 'builder') => Array.from({ length: n }, (_, i) => playRun(R.newRun(i * 31 + 5), k).run).filter((r) => r.phase === 'won').length / n;
     const builder = win('builder'), passive = win('passive'), random = win('random');
     expect(builder).toBeGreaterThan(0.35); expect(builder).toBeLessThan(0.85); expect(random).toBeLessThan(0.3); expect(builder).toBeGreaterThan(passive + 0.15);
+  });
+});
+
+describe('encounters', () => {
+  it('every event and the shop has a sprite in the world, in every pose', () => {
+    for (const id of ['shop', ...EVENTS.map((e) => e.id)]) {
+      expect(ENCOUNTERS[id], id).toBeTruthy();
+      for (const [a, f] of ENC_ORDER) expect(encFrame(id, a, f).d.filter(Boolean).length, `${id} ${a} ${f}`).toBeGreaterThan(400);
+    }
   });
 });
