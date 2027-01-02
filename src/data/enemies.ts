@@ -38,10 +38,10 @@ export const AREAS: AreaDef[] = [
   { id: 'crypt', name: 'Forgotten Crypt', hp: 1, atk: 1, coins: 1, route, boss: 'boneking',
     fights: [['slime', 'slime'], ['bat', 'bat', 'slime'], ['skeleton', 'slime'], ['skeleton', 'archer'], ['bat', 'bat', 'archer']],
     elites: [['skeleton', 'skeleton', 'archer'], ['slime', 'slime', 'skeleton', 'bat']] },
-  { id: 'hollow', name: 'Fungal Hollow', hp: 2.5, atk: 1.8, coins: 1.25, route, boss: 'brood',
+  { id: 'hollow', name: 'Fungal Hollow', hp: 2.5, atk: 1.9, coins: 1.25, route, boss: 'brood',
     fights: [['shroom', 'spider'], ['spider', 'spider', 'spider'], ['goblin', 'shroom'], ['goblin', 'goblin', 'spider'], ['shroom', 'shroom']],
     elites: [['goblin', 'goblin', 'shroom'], ['spider', 'spider', 'spider', 'shroom']] },
-  { id: 'vault', name: 'Gilded Vault', hp: 6.6, atk: 5, coins: 1.5, route, boss: 'bandit',
+  { id: 'vault', name: 'Gilded Vault', hp: 6.8, atk: 6.2, coins: 1.5, route, boss: 'bandit',
     fights: [['knight', 'imp'], ['mimic', 'mimic'], ['imp', 'imp', 'knight'], ['mimic', 'cultist'], ['knight', 'cultist']],
     elites: [['knight', 'knight', 'cultist'], ['mimic', 'imp', 'imp', 'cultist']] },
 ];

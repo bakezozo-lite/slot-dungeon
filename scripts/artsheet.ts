@@ -40,3 +40,10 @@ if (want('bg')) {
   Object.keys(BACKDROPS).forEach((k, i) => { const b = BACKDROPS[k](); g.rect(i * 320, 0, 320, 280, b.sky).stamp(b.far, i * 320, 0).stamp(b.mid, i * 320, 0); for (let x = 0; x < 320; x += b.ground.w) g.stamp(b.ground, i * 320 + x, 220); });
   writeFileSync('shots/bg.png', png(g, 2));
 }
+if (want('encounters')) {
+  const { ENCOUNTERS, encFrame } = await import('../src/art/encounters');
+  const pick = [['idle', 0], ['idle', 3], ['greet', 1], ['greet', 3], ['used', 1]] as const, ids = Object.keys(ENCOUNTERS).filter((k) => k !== 'shop');
+  const g = new Grid(48 * 10, 48 * 4 + 80);
+  ids.forEach((id, i) => pick.forEach(([a, f], c) => g.stamp(encFrame(id, a, f), (c + (i % 2) * 5) * 48, Math.floor(i / 2) * 48)));
+  pick.forEach(([a, f], c) => g.stamp(encFrame('shop', a, f), c * 80, 192)); writeFileSync('shots/encounters.png', png(g, 4));
+}

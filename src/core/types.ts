@@ -59,11 +59,12 @@ export type Effect =
   | { op: 'pick'; kind: PickKind } | { op: 'reward'; pool: Pool | 'relic'; tier: Tier }
   | { op: 'meter'; n: number } | { op: 'spins'; n: number };
 export interface EventOption {
+  /** Declining or harmless: the thing in the world does not open, fill or empty. */ still?: boolean;
   label: string; desc: string; coins?: number; effects?: Effect[];
   gamble?: { p: number; win: Effect[]; lose: Effect[]; winText: string; loseText: string };
   result?: string;
 }
-export interface EventDef { id: string; icon: string; name: string; text: string; options: EventOption[] }
+export interface EventDef { id: string; name: string; text: string; options: EventOption[]; /** Spoken when the hero walks up. */ hail?: string }
 
 export type Tier = 'pair' | 'triple';
 export interface StripSym { id: SymbolId; gold: boolean }
@@ -85,7 +86,7 @@ export interface SlotStop {
 export type Phase = 'walk' | 'fight' | 'slot' | 'event' | 'shop' | 'dead' | 'won';
 
 export interface Tally {
-  kills: number; spins: number; triples: number; coins: number; bestHit: number; seconds: number; nodes: number; bosses: number;
+  kills: number; spins: number; triples: number; coins: number; bestHit: number; seconds: number; /** Wall-clock seconds, menus included. */ real?: number; nodes: number; bosses: number;
 }
 
 export interface Run {

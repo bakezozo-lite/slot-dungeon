@@ -75,9 +75,15 @@ function vault(): Backdrop {
       g.box(x, 0, 28, H, 'rRR', 0).rect(x + 6, 40, 3, H - 60, 'r').rect(x + 14, 40, 3, H - 60, 'r').box(x - 5, 26, 38, 10, 'oyY', 1).box(x - 5, H - 16, 38, 16, 'coy', 1).rect(x, 38, 28, 2, 'o');
       // Curtain.
       for (let k = 0; k < 60; k++) { const d = 20 + Math.sin((k / 60) * Math.PI) * 26; g.rect(x + 40 + k, 0, 1, d, k % 8 < 3 ? 'r' : 'R').rect(x + 40 + k, d, 1, 2, 'y'); }
-      // Coin heaps.
-      for (let k = 0; k < 60; k++) { const u = hash(k, i, 3), v = hash(k, i, 4), cx = x + 96 + (u - 0.5) * 60 * (1 - v * 0.7); g.blob(cx, H - 2 - v * 26, 3, 1.6, 'oyY'); }
-      g.rect(x + 92, H - 44, 8, 3, 'y').tri(x + 88, H - 42, x + 104, H - 42, x + 96, H - 28, 'y').rect(x + 95, H - 30, 3, 8, 'o');
+      // Coin heap: a solid mound, coins laid over it row by row, and a goblet resting on top.
+      const hx = x + 96, rows = 9;
+      for (let yy = 0; yy < 27; yy++) { const half = 32 * Math.sqrt(1 - yy / 29); g.rect(hx - half, H - 1 - yy, half * 2, 1, yy < 9 ? 'b' : 'c'); }
+      for (let r = 0; r < rows; r++) { const half = 32 * Math.sqrt(1 - (r * 3) / 29); for (let cx = -half; cx <= half; cx += 5) { const u = hash(Math.round(cx) + 99, r, i + 3); g.blob(hx + cx + (r % 2) * 2 + u, H - 2 - r * 3 - u, 3, 1.6, u < 0.72 ? 'bco' : 'coy'); } }
+      for (const [dx, c] of [[-40, 'coy'], [37, 'bco'], [43, 'coy']] as const) g.blob(hx + dx, H - 2, 3, 1.6, c);
+      g.rect(hx - 20, H - 25, 4, 4, 'v').px(hx - 19, H - 25, 'V').rect(hx + 15, H - 21, 4, 4, 'R').px(hx + 16, H - 21, 's');
+      g.box(hx - 5, H - 30, 11, 3, 'bco', 1).rect(hx - 1, H - 36, 3, 6, 'c').rect(hx - 1, H - 36, 1, 6, 'o').rect(hx - 2, H - 34, 5, 1, 'o');
+      g.box(hx - 7, H - 49, 15, 13, 'bco', 3).rect(hx - 7, H - 49, 15, 4, 'c').rect(hx - 7, H - 50, 15, 2, 'y').rect(hx - 6, H - 48, 13, 1, 'r').rect(hx - 5, H - 45, 2, 6, 'y').rect(hx, H - 43, 3, 3, 's');
+      g.rect(hx - 10, H - 47, 3, 1, 'o').rect(hx - 11, H - 46, 1, 5, 'o').rect(hx - 10, H - 41, 3, 1, 'o').rect(hx + 8, H - 47, 3, 1, 'c').rect(hx + 11, H - 46, 1, 5, 'c').rect(hx + 8, H - 41, 3, 1, 'c');
     }
   });
   return { sky: 'a', far, mid, ground: ground('R', 's', 'r', 'a', 'o', 21, true), dust: 'Y', glow: 'y' };

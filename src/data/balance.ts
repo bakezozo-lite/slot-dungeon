@@ -23,9 +23,9 @@ export const BALANCE = {
   /** Global multiplier on coins dropped by enemies. */
   coinDrop: 1.35,
   /** Global difficulty knobs on top of the per-enemy numbers. */
-  enemyHp: 1.35, enemyAtk: 0.48, bossHp: 2.15, bossAtk: 0.5, summonHp: 0.4,
+  enemyHp: 1.35, enemyAtk: 0.54, bossHp: 2.15, bossAtk: 0.5, summonHp: 0.4,
   /** Share of max HP recovered after every won fight. */
-  restHeal: 0.08,
+  restHeal: 0.07,
   /** Enemy growth for each node inside an area. */
   nodeHp: 0.09, nodeAtk: 0.05,
   eliteHp: 1.2, eliteAtk: 1, eliteCoins: 1.6,

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BALANCE as B } from '../data/balance';
 import { AREAS, BANDIT_SPINS } from '../data/enemies';
 import { CHARACTERS } from '../art/characters';
+import { ENCOUNTERS, type EncAnim } from '../art/encounters';
 import { col } from '../art/palette';
 import { sfx } from '../audio/sound';
 import type { Combat, CombatEvent, Enemy } from '../core/combat';
@@ -21,6 +22,8 @@ export class World {
   private parts: P[] = [];
   private hero!: Actor;
   private foes = new Map<number, Foe>();
+  private enc: { sp: Phaser.GameObjects.Sprite; sh: Phaser.GameObjects.Image; id: string; /** Camera position at which the hero stands next to it. */ at: number; stop: number } | null = null;
+  private floats: { x: number; y: number; t: number }[] = []; private stride = 1;
   cam = 0; heroX: number; groundY: number;
   private t = 0; private camBase = 0; private shakeT = 0; private shakeA = 0;
   moving = false; speed = 1; freeze = 0;
@@ -69,6 +72,27 @@ export class World {
     a.sp.play({ key: an.key, startFrame: from, frameRate: (an.frames.length - from) / secs });
   }
 
+  // -------------------------------------------------------------- encounters
+
+  /** How far right of the hero an encounter stands. */
+  encounterGap(id: string): number { return ENCOUNTERS[id].size > 48 ? 64 : 46; }
+  /** Put a person or thing on the road. With `far` it starts off-screen and the hero walks up to it. */
+  setEncounter(id: string, far: boolean, used: boolean): void {
+    this.clearEncounter(); const n = ENCOUNTERS[id].size, stop = this.encounterGap(id), dist = far ? this.w - this.heroX + n / 2 + 4 - stop : 0;
+    const sp = this.ui.s.add.sprite(0, this.groundY + 3, `e_${id}`, 0).setDisplayOrigin(n / 2, n === 48 ? 45 : 78), sh = this.ui.img(this.actors, 0, this.groundY, 'shadow', 0.5).setAlpha(0.45).setScale(n === 48 ? 1.5 : 2.5, 1);
+    this.actors.addAt(sp, 0); this.actors.sendToBack(sh); this.enc = { sp, sh, id, at: this.cam + dist, stop };
+    // Hurry on wide screens so the walk always takes about the same time.
+    this.stride = far ? Phaser.Math.Clamp(dist / (B.hero.speed * 2.2), 1, 3) : 1; sp.play(`e_${id}_${used ? 'used' : 'idle'}`); this.placeEncounter();
+  }
+  get reached(): boolean { return !!this.enc && this.cam >= this.enc.at; }
+  stopAtEncounter(): void { if (this.enc) this.cam = this.enc.at; this.stride = 1; this.moving = false; }
+  encounterPlay(a: EncAnim, then: EncAnim): void { const e = this.enc; if (!e) return; e.sp.play(`e_${e.id}_${a}`); if (a === 'greet') e.sp.chain(`e_${e.id}_${then}`); }
+  /** The choice has been made: show what it did. */
+  encounterUsed(still = false): void { const e = this.enc; if (!e) return; if (still) { this.encounterPlay('greet', 'idle'); return; } this.encounterPlay('used', 'used'); this.burst(e.sp.x, this.groundY - 22, 24, ENCOUNTERS[e.id].spark ?? 'yY7', { v: 80, up: 60, g: 120, life: 0.8 }); this.ring(e.sp.x, this.groundY - 20, (ENCOUNTERS[e.id].spark ?? 'Y')[0], 1.5); }
+  say(str: string): void { const e = this.enc; if (e) this.float(e.sp.x - (ENCOUNTERS[e.id].size > 48 ? 22 : 0), this.groundY - (ENCOUNTERS[e.id].size > 48 ? 52 : 48), str, '7', 1, 1250); }
+  private clearEncounter(): void { this.enc?.sp.destroy(); this.enc?.sh.destroy(); this.enc = null; }
+  private placeEncounter(): void { const e = this.enc; if (!e) return; const x = Math.round(this.heroX + e.stop + e.at - this.cam); e.sp.x = e.sh.x = x; if (x < -60) this.clearEncounter(); }
+
   // -------------------------------------------------------------- effects
 
   burst(x: number, y: number, n: number, colors: string, o: { v?: number; up?: number; g?: number; life?: number; size?: number; tex?: string; floor?: boolean } = {}): void {
@@ -81,7 +105,10 @@ export class World {
   }
   float(x: number, y: number, str: string, color: string, size = 1, dur = 700): void {
     const t = this.ui.text(this.top, x, y, str, { color, size, outline: true, ox: 0.5, oy: 1 });
-    t.x = Phaser.Math.Clamp(t.x, 2, Math.max(2, this.w - t.width - 2)); t.y = Math.max(30, t.y);
+    t.x = Phaser.Math.Clamp(t.x, 2, Math.max(2, this.w - t.width - 2));
+    // Step above anything that was just written in the same place.
+    this.floats = this.floats.filter((q) => this.t - q.t < 0.45); for (const q of this.floats) if (Math.abs(q.x - x) < 22 && Math.abs(q.y - t.y) < 9) t.y = q.y - 9;
+    t.y = Math.max(30, t.y); this.floats.push({ x, y: t.y, t: this.t });
     this.ui.s.tweens.add({ targets: t, y: t.y - 20 - size * 3, duration: dur, ease: 'Cubic.out' });
     this.ui.s.tweens.add({ targets: t, alpha: 0, delay: dur * 0.65, duration: dur * 0.35, onComplete: () => t.destroy() });
   }
@@ -206,13 +233,14 @@ export class World {
 
   update(dt: number, c: Combat | null): void {
     this.t += dt; const g = dt * this.speed;
-    if (this.freeze > 0) { this.freeze -= dt; this.hero.sp.anims.timeScale = 0; } else this.hero.sp.anims.timeScale = this.speed;
-    if (c) this.cam = this.camBase + c.hero.x; else if (this.moving) this.cam += B.hero.speed * g;
+    if (this.freeze > 0) { this.freeze -= dt; this.hero.sp.anims.timeScale = 0; } else this.hero.sp.anims.timeScale = this.speed * (this.moving ? Math.min(this.stride, 1.8) : 1);
+    if (c) this.cam = this.camBase + c.hero.x; else if (this.moving) this.cam += B.hero.speed * this.stride * g;
     this.hero.busy -= g; this.loop(this.hero, this.moving || c?.hero.moving ? 'walk' : 'idle');
     this.hero.kx = Math.max(0, this.hero.kx - dt * 40); this.hero.sp.x = Math.round(this.heroX - this.hero.kx);
     if (this.moving && Math.random() < dt * 6) this.burst(this.heroX - 6, this.groundY + 3, 1, '45', { v: 14, up: 10, g: 30 });
     for (const l of this.layers) { const off = Math.floor(this.cam * l.f) % l.w; l.imgs.forEach((im, i) => { im.x = i * l.w - off; }); }
     for (const m of this.motes) { m.x -= dt * m.s * 0.6 + (this.moving || c?.hero.moving ? dt * 14 * this.speed : 0); m.y -= dt * m.s * 0.5; if (m.x < 0) m.x += this.w; if (m.y < 0) m.y += this.groundY; m.i.setPosition(Math.round(m.x), Math.round(m.y)); }
+    this.placeEncounter(); if (this.enc) { this.enc.sp.anims.timeScale = this.speed; const k = ENCOUNTERS[this.enc.id].spark; if (k && Math.random() < dt * 5) this.burst(this.enc.sp.x + (Math.random() - 0.5) * 26, this.groundY - 22 - Math.random() * 12, 1, k, { v: 8, up: 14, g: -12, life: 1, size: 2 }); }
     if (c) for (const e of c.enemies) {
       const f = this.foes.get(e.uid); if (!f) continue;
       f.sp.anims.timeScale = this.freeze > 0 ? 0 : this.speed; if (f.dead) continue;

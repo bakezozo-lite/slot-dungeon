@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { BACKDROPS, type Backdrop } from '../art/backdrops';
 import { ANIMS, CHARACTERS, FRAME_ORDER, sheet, type Anim } from '../art/characters';
+import { ENC_ANIMS, ENC_ORDER, ENCOUNTERS, encSheet, type EncAnim } from '../art/encounters';
 import { buildFont } from '../art/font';
 import { Grid } from '../art/grid';
 import { ICONS, SYMBOL_ART } from '../art/icons';
@@ -46,6 +47,12 @@ export function buildSteps(s: Phaser.Scene): (() => void)[] {
         const f0 = from; from += ANIMS[a];
         s.anims.create({ key: `${id}_${a}`, frames: Array.from({ length: ANIMS[a] }, (_, i) => ({ key: `c_${id}`, frame: f0 + i })), frameRate: fps[a], repeat: a === 'idle' || a === 'walk' ? -1 : 0 });
       }
+    }),
+    ...Object.keys(ENCOUNTERS).map((id) => () => {
+      const n = ENCOUNTERS[id].size, t = addGrid(s, `e_${id}`, encSheet(id)); if (!t) return;
+      ENC_ORDER.forEach((_, i) => t.add(i, 0, i * n, 0, n, n)); if (id === 'shop') t.add('awning', 0, 32, 16, 46, 20);
+      let from = 0;
+      for (const a of Object.keys(ENC_ANIMS) as EncAnim[]) { const f0 = from; from += ENC_ANIMS[a]; s.anims.create({ key: `e_${id}_${a}`, frames: Array.from({ length: ENC_ANIMS[a] }, (_, i) => ({ key: `e_${id}`, frame: f0 + i })), frameRate: a === 'greet' ? 9 : 5, repeat: a === 'greet' ? 1 : -1 }); }
     }),
   ];
 }
