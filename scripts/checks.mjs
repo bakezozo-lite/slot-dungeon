@@ -91,6 +91,14 @@ await Promise.all([
     for (let i = 0; i < 12; i++) { await t.page.evaluate(() => { const r = window.__sd.game.scene.getScene('game').run; r.slot.free = 1; r.stats.luck = 60; r.coins = 500; }); for (let k = 0; k < 40; k++) { const ids = await t.ids(), id = ['skip', 'respin', 'take', 'card0', 'skipReward'].find((x) => ids.includes(x) && (x !== 'respin' || k < 3)); if (!id) { if (ids.includes('spin')) break; await t.page.waitForTimeout(60); continue; } const b = (await t.page.evaluate(() => window.__sd.buttons())).find((x) => x.id === id); if (b) await t.page.mouse.click(b.x, b.y); await t.page.waitForTimeout(25); } if ((await t.ids()).includes('spin')) { const b = (await t.page.evaluate(() => window.__sd.buttons())).find((x) => x.id === 'spin'); await t.page.mouse.click(b.x, b.y); await t.page.waitForTimeout(40); } }
     t.ok((await t.page.evaluate(() => window.__sd.game.scene.getScene('game').run.tally.spins)) >= 12, 'spins did not happen');
   }),
+  check('swapping characters leaves the background alone', desk, async (t) => {
+    await t.page.evaluate(() => { const m = JSON.parse(localStorage['slotdungeon.meta'] ?? '{"v":1}'); m.v = 1; m.chips = 200; localStorage['slotdungeon.meta'] = JSON.stringify(m); }); await t.page.reload(); await t.until(() => window.__sd?.scene() === 'title'); await t.page.waitForTimeout(1500);
+    const look = () => t.page.evaluate(() => { const w = window.__sd.game.scene.getScene('title').world; window.__w ??= w; return { same: window.__w === w, cam: w.cam, hero: w.hero.id, motes: w.motes.length }; });
+    let a = await look(); const seen = new Set([a.hero]); await t.shot('swap-0');
+    for (let i = 0; i < 9; i++) { await t.click('next'); const b = await look(); t.ok(b.same && b.cam >= a.cam && b.cam - a.cam < 60, `background jumped ${a.cam} to ${b.cam}`); seen.add(b.hero); a = b; }
+    t.ok(seen.size === 3, 'heroes did not change'); await t.click('next'); await t.shot('swap-1'); await t.click('help'); await t.click('closeHelp'); await t.click('sound'); await t.click('closeSound'); const c = await look(); t.ok(c.same && c.cam >= a.cam, 'opening a window reset the background');
+    await t.page.setViewportSize({ width: 1000, height: 640 }); await t.page.waitForTimeout(400); const d = await t.page.evaluate(() => window.__sd.game.scene.getScene('title').world.cam); t.ok(d >= c.cam, 'resize reset the scroll');
+  }),
   check('abandon run', desk, async (t) => { await t.click('newrun'); await t.click('pause'); await t.click('abandon'); await t.click('abandon'); await t.page.waitForTimeout(500); t.ok((await t.state()).phase === 'dead', 'still alive'); }),
   check('full ability bar asks what to replace; free edit works', phone, async (t) => {
     await t.click('newrun'); const ab = [{ id: 'strike', lvl: 1 }, { id: 'frost', lvl: 1 }, { id: 'holy', lvl: 2 }];

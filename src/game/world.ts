@@ -43,6 +43,13 @@ export class World {
     void s;
   }
   destroy(): void { this.root.destroy(); }
+  placeHero(x: number): void { this.heroX = Math.round(x); this.hero.sp.x = this.hero.sh.x = this.heroX; }
+  /** Swap the hero in place, mid-stride, without touching the scenery. */
+  setHero(loadout: string): void {
+    const id = `hero_${loadout}`; if (id === this.hero.id) return;
+    const at = this.hero.sp.anims.getProgress(); this.hero.sp.destroy(); this.hero.sh.destroy();
+    this.hero = this.actor(id, this.heroX, this.groundY + 6); this.loop(this.hero, this.moving ? 'walk' : 'idle'); this.hero.sp.anims.setProgress(at);
+  }
 
   setArea(): void {
     const a = AREAS[this.run.area].id, b = backdropInfo[a], { ui, w, h, groundY } = this;

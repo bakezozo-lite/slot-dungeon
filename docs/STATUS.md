@@ -9,6 +9,7 @@ pause, mute, generated art, sound effects and music, single-file offline build.
 
 ## In progress: second polish round (branch, not yet merged)
 - Volume sliders (0-10) for sound and music, on the title screen and in the pause menu. Mute keeps the level.
+- Swapping characters on the title screen no longer resets the background; the hero stands clear of the buttons.
 - The "Your reels" list could grow over the TAKE button. It now adds columns instead of height; checked with 16 kinds.
 
 ## Done: first polish round after the first human playtest (merged, PR 2)

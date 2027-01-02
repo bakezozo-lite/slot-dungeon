@@ -21,15 +21,23 @@ export class BootScene extends Phaser.Scene {
 }
 
 export class TitleScene extends Phaser.Scene {
-  ui!: UI; meta!: Meta; private world!: World; private root!: Box; private help: 'help' | 'sound' | null = null; private cycle = 0; private syms: Phaser.GameObjects.Image[] = [];
+  ui!: UI; meta!: Meta; private world!: World; private root!: Box; private help: 'help' | 'sound' | null = null; private cycle = 0; private scenery = 0; private syms: Phaser.GameObjects.Image[] = [];
   constructor() { super('title'); }
   create(): void {
     this.ui = new UI(this); this.meta = loadMeta(); this.help = null; this.input.on('pointerdown', initAudio); this.input.keyboard?.on('keydown', initAudio);
-    setAudio(this.meta.settings); music('title'); this.draw(); this.scale.on('resize', this.draw, this); this.events.once('shutdown', () => { this.scale.off('resize', this.draw, this); this.tweens.killAll(); });
+    setAudio(this.meta.settings); music('title'); this.rebuild(); this.scale.on('resize', this.rebuild, this); this.events.once('shutdown', () => { this.scale.off('resize', this.rebuild, this); this.tweens.killAll(); });
   }
+  /** New window size: build the scenery again, carrying on from where it had scrolled to. */
+  private rebuild(): void {
+    this.tweens.killAll(); [...this.children.list].forEach((o) => o.destroy()); const W = Math.ceil(this.scale.width), H = Math.ceil(this.scale.height), cam = this.scenery;
+    const demo = R.newRun(1, this.meta.loadout); demo.area = Math.min(this.meta.bestArea, AREAS.length - 1); this.world = new World(this.ui, W, H, H > W, demo); this.world.cam = cam; this.world.moving = true;
+    if (W > H) this.world.placeHero(Math.max(30, W / 2 - 138)); // Clear of the menu buttons.
+    this.draw();
+  }
+  /** Menu only. The scenery behind it keeps moving, so nothing jumps when a menu choice redraws this. */
   private draw(): void {
-    this.tweens.killAll(); [...this.children.list].forEach((o) => o.destroy()); const { ui, meta } = this, W = Math.ceil(this.scale.width), H = Math.ceil(this.scale.height), portrait = H > W, open = unlockedIds(meta), lo = LOADOUTS.find((l) => l.id === meta.loadout) ?? LOADOUTS[0];
-    const demo = R.newRun(1, lo.id); demo.area = Math.min(meta.bestArea, AREAS.length - 1); this.world = new World(ui, W, H, portrait, demo); this.world.moving = true;
+    this.children.list.filter((o) => o !== this.world.root).forEach((o) => o.destroy()); const { ui, meta } = this, W = Math.ceil(this.scale.width), H = Math.ceil(this.scale.height), portrait = H > W, open = unlockedIds(meta), lo = LOADOUTS.find((l) => l.id === meta.loadout) ?? LOADOUTS[0];
+    this.world.setHero(lo.id);
     this.root = ui.box(); const cx = W / 2; let y = portrait ? Math.floor(H * 0.1) : 14;
     // Logo with three live reels.
     const big = portrait ? 4 : 4; this.logo('SLOT', cx, y, big, 'Y', 'o'); y += big * 9 + 2; this.logo('DUNGEON', cx, y, portrait ? 4 : 4, 's', 'r'); y += big * 9 + 6;
@@ -58,7 +66,7 @@ export class TitleScene extends Phaser.Scene {
     saveRun(null); sfx('lever'); this.scene.start('game', { run: R.newRun(seed, this.meta.loadout, unlockedIds(this.meta)) });
   }
   update(_: number, ms: number): void {
-    this.world.update(Math.min(0.1, ms / 1000), null); this.cycle += ms;
+    this.world.update(Math.min(0.1, ms / 1000), null); this.scenery = this.world.cam; this.cycle += ms;
     const all = ['sword', 'heart', 'tome', 'coin', 'relic', 'shield', 'dagger', 'wild'], t = this.cycle / 1000;
     this.syms.forEach((im, i) => { const p = t % 5, spin = p < 0.9 + i * 0.4, k = spin ? Math.floor(t * 16 + i * 3) : Math.floor(t / 5) + (Math.floor(t / 5) % 2 ? 0 : i); im.setTexture(`s_${all[k % all.length]}`); });
   }
